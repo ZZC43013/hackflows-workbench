@@ -19,6 +19,10 @@ const IS_EMBEDDED =
   window.self !== window.top;
 if (IS_EMBEDDED) {
   document.body.classList.add('embedded');
+  const elysiaLink = document.createElement('link');
+  elysiaLink.rel = 'stylesheet';
+  elysiaLink.href = '/elysia-viewer.css';
+  document.head.appendChild(elysiaLink);
 }
 
 const state = {
@@ -206,14 +210,15 @@ async function loadBundle(id) {
 function initThree() {
   const container = $('#threeContainer');
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0d1117);
+  scene.background = IS_EMBEDDED ? null : new THREE.Color(0x0d1117);
 
   const initW = Math.max(1, container.clientWidth);
   const initH = Math.max(1, container.clientHeight);
   const camera = new THREE.PerspectiveCamera(42, initW / initH, 0.1, 5000);
   camera.position.set(80, 80, 100);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: IS_EMBEDDED });
+  if (IS_EMBEDDED) renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(initW, initH);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -591,7 +596,7 @@ function applyMaterialMode(mode = state.materialMode) {
     for (const meshes of [state.sourceMeshes,state.assistMeshes,state.referenceMeshes]) {
       if (meshes && meshes !== visible) for (const child of meshes) group.remove(child);
     }
-    if (state.darkBg3d) state.three.scene.background.setHex(reference ? 0 : 0x0d1117);
+    if (state.darkBg3d && state.three.scene.background) state.three.scene.background.setHex(reference ? 0 : 0x0d1117);
     for (const child of visible) {
       if (child.parent !== group) group.add(child);
       child.traverse(obj => {
@@ -943,11 +948,33 @@ async function load3dFromBundle(bundle) {
   }
 }
 
+function resetAll3d() {
+  state.dimCircuit = false;
+  state.modelCallout = null;
+  if (state.xray3d) setXray3d(false);
+  setHighlighted3dComponents([]);
+  clear3dSelection({ source: 'reset' });
+  if (state.three) setCameraPreset(state.referenceMeshes ? 'reference' : 'iso');
+  closeMoreMenu();
+}
+
 $$('[data-cam]').forEach((btn) => {
   btn.addEventListener('click', () => {
     setCameraPreset(btn.dataset.cam);
     closeMoreMenu();
   });
+});
+
+$('#btnResetAll3d')?.addEventListener('click', () => resetAll3d());
+
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (e.target?.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
+  if ((e.key === 'r' || e.key === 'R') && state.activeTab === '3d') {
+    e.preventDefault();
+    resetAll3d();
+  }
 });
 
 function closeMoreMenu() {
@@ -1003,7 +1030,9 @@ $('#btnGrid').addEventListener('click', (e) => {
 $('#btnTheme3d').addEventListener('click', (e) => {
   if (!state.three) return;
   state.darkBg3d = !state.darkBg3d;
-  state.three.scene.background = new THREE.Color(state.darkBg3d ? (state.materialMode === 'reference' ? 0 : 0x0d1117) : 0xf1f5f9);
+  state.three.scene.background = state.darkBg3d
+    ? (IS_EMBEDDED ? null : new THREE.Color(state.materialMode === 'reference' ? 0 : 0x0d1117))
+    : new THREE.Color(0xf1f5f9);
   e.target.textContent = state.darkBg3d ? '浅色背景' : '深色背景';
   closeMoreMenu();
 });
@@ -1570,6 +1599,7 @@ window.__hackflowsViewer = {
   toggleNet: (net, pad = null) => toggle3dNet(net, pad),
   focusNet: (net) => focus3dOnNet(net),
   setCameraPreset: (preset) => setCameraPreset(preset),
+  resetAll: () => resetAll3d(),
   setXray: (enabled) => setXray3d(enabled),
   setMaterialMode: (mode) => applyMaterialMode(mode),
   switchTab: (tabId) => switchTab(tabId),

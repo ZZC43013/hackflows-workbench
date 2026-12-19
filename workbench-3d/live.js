@@ -11,7 +11,7 @@ const slot=$('model-slot');
 const row=document.createElement('div');
 row.className='live-bar';
 row.innerHTML=`<strong>嘉立创 1.0.3</strong><span id="liveStatus" role="status">正在识别工程…</span>
-<button id="syncNow">重新同步</button><button id="fit">整板</button><button id="zoom">放大选中</button><button id="aiAnalyze" disabled title="调用 DeepSeek Harness 分析当前选中器件与相邻网络">AI 分析</button>
+<button id="syncNow">重新同步</button><button id="fit" title="清除所有高亮、选中、网络、提示并回到默认视角 (快捷键 R)">重置全部</button><button id="zoom">放大选中</button><button id="aiAnalyze" disabled title="调用 DeepSeek Harness 分析当前选中器件与相邻网络">AI 分析</button>
 <label title="双表笔位置仅作指引"><input id="probeGuide" type="checkbox" disabled> 3D 表笔</label>
 <label><input id="follow" type="checkbox" checked> 点选跟随</label>
 <button data-target="current">定位当前页</button><button data-target="pcb">去 PCB</button><button data-target="schematic">去原理图</button>
@@ -266,7 +266,7 @@ async function poll(refresh=false){
   finally{busy=false;}
 }
 $('syncNow').onclick=()=>stopped?location.reload():poll(true);
-$('fit').onclick=()=>api()?.setCameraPreset('reference');
+$('fit').onclick=()=>{hud.hide?.();hud.clearHypotheses?.();if(api()?.resetAll)api().resetAll();else{api()?.clearHighlights?.();api()?.clearSelection?.();api()?.clearModelCallout?.();api()?.setCameraPreset('reference');}};
 $('zoom').onclick=()=>api()?.focusSelected();
 $('aiAnalyze').onclick=async()=>{
   const ctx=api()?.getState()?.edaContext;

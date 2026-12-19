@@ -201,6 +201,42 @@ app.get('/api/cam/route', (req, res) => {
   });
 });
 
+  const elysiaWallDir = process.env.ELYSIA_WALLPAPER_DIR || path.join(repo, 'viewer-prototype', 'public', 'elysia', 'wallpapers');
+  const elysiaImgRe = /\.(jpg|jpeg|png|webp|gif)$/i;
+  app.get('/api/elysia/wallpapers', (_req, res) => {
+    const items = [
+      { id: 'builtin:bg-default', name: '052 - 月夜樱花白鸽捧花壁纸（默认）', url: '/elysia/bg-default.jpg', source: 'builtin' },
+      { id: 'builtin:idle', name: '034 - 星海中的白裙少女', url: '/elysia/idle.jpg', source: 'builtin' },
+    ];
+    try {
+      if (fs.existsSync(elysiaWallDir) && fs.statSync(elysiaWallDir).isDirectory()) {
+        for (const f of fs.readdirSync(elysiaWallDir).sort((a, b) => a.localeCompare(b, 'zh-CN'))) {
+          if (!elysiaImgRe.test(f)) continue;
+          const full = path.join(elysiaWallDir, f);
+          try { if (!fs.statSync(full).isFile()) continue; } catch { continue; }
+          items.push({
+            id: 'local:' + f,
+            name: f.replace(/\.[^.]+$/, ''),
+            url: '/api/elysia/wallpaper?name=' + encodeURIComponent(f),
+            source: 'local',
+          });
+        }
+      }
+    } catch {}
+    res.set('Cache-Control', 'no-store');
+    res.json({ dir: elysiaWallDir, items });
+  });
+  app.get('/api/elysia/wallpaper', (req, res) => {
+    const raw = String(req.query.name || '');
+    const safe = path.basename(raw);
+    if (!safe || safe !== raw || !elysiaImgRe.test(safe)) return res.sendStatus(400);
+    const full = path.resolve(elysiaWallDir, safe);
+    if (path.dirname(full) !== path.resolve(elysiaWallDir)) return res.sendStatus(403);
+    if (!fs.existsSync(full) || !fs.statSync(full).isFile()) return res.sendStatus(404);
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.sendFile(full);
+  });
+
   for(const file of ['probe-controller.js','probe-mesh.js','tutorial-steps.js'])
     app.get('/probes/'+file,(_,res)=>res.sendFile(path.join(repo,'probe-tutorial/public',file)));
   app.get('/live/',(_,res)=>{
@@ -293,7 +329,7 @@ rtcStop?.addEventListener('click',()=>closeRtc('已断开'));
 rtcUrl?.addEventListener('keydown',e=>{if(e.key==='Enter')openRtc();});
 document.getElementById('cvStop')?.addEventListener('click',()=>closeRtc('已停止'));
 })();</script>
-<script type="module" src="/vision-assets/vision-panel.js"></script></body>`)
+<script type="module" src="/vision-assets/vision-panel.js"></script><link rel="stylesheet" href="/elysia-theme.css"><script type="module" src="/elysia-bg.js"></script></body>`)
       .replace(/<a class="hdr-link"[^>]*>.*?<\/a>/,'');
     res.type('html').send(html);
   });

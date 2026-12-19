@@ -1,0 +1,102 @@
+/* Elysia · 星夜樱粉 —— 嵌入式 3D / 原理图 / PCB / BOM 查看器配色
+   仅在 ?embed=1（工作台内嵌）时由 app.js 注入，独立查看器保持原样。 */
+:root {
+  --bg: #150e20;
+  --surface: #1c1329;
+  --surface-2: #221733;
+  --border: #3b2b52;
+  --text: #f7ecf6;
+  --muted: #b4a0c4;
+  --accent: #f59ad0;
+  --accent-hover: #f472b6;
+  --green: #ffa3d1;
+  --amber: #f3d394;
+  --ely-grad: linear-gradient(135deg, #ffb3dc 0%, #f59ad0 42%, #c9a7ff 100%);
+  color-scheme: dark;
+}
+* { scrollbar-width: thin; scrollbar-color: #4a3566 transparent; }
+html, body { background: transparent !important; }
+body.embedded {
+  background: transparent !important;
+}
+/* 轻微星屑叠加（透明底，透出自定义壁纸） */
+body.embedded .three-container::before {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.2px 1.2px at 12% 18%, rgba(255, 255, 255, .45), transparent 60%),
+    radial-gradient(1px 1px at 28% 72%, rgba(255, 210, 235, .4), transparent 60%),
+    radial-gradient(1.4px 1.4px at 46% 12%, rgba(243, 211, 148, .45), transparent 60%),
+    radial-gradient(1px 1px at 78% 28%, rgba(201, 167, 255, .45), transparent 60%),
+    radial-gradient(1px 1px at 90% 64%, rgba(255, 255, 255, .38), transparent 60%);
+  animation: elyTwinkle 6s ease-in-out infinite alternate;
+  z-index: 0;
+}
+body.embedded .three-container > canvas { position: relative; z-index: 1; }
+@keyframes elyTwinkle { from { opacity: .55; } to { opacity: 1; } }
+
+.view-toolbar, .view-toolbar-3d {
+  background: rgba(28, 17, 43, 0.62) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 163, 209, 0.18) !important;
+}
+.btn {
+  background: linear-gradient(180deg, #2d2042, #251a36) !important;
+  border: 1px solid #3b2b52 !important;
+  color: #f7ecf6 !important;
+  border-radius: 999px !important;
+  padding: 4px 12px !important;
+  transition: border-color .16s, box-shadow .16s, transform .16s;
+}
+.btn:hover { border-color: rgba(255, 163, 209, .7) !important; box-shadow: 0 0 0 1px rgba(255, 163, 209, .2), 0 4px 14px rgba(244, 114, 182, .2); }
+.btn.active, .btn-primary {
+  background: var(--ely-grad) !important;
+  border-color: rgba(255, 200, 230, .55) !important;
+  color: #3a0f2c !important;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(244, 114, 182, .35), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+select, input[type="text"] {
+  background: #150e21 !important;
+  border: 1px solid #3b2b52 !important;
+  color: #f7ecf6 !important;
+  border-radius: 999px !important;
+  padding: 4px 12px !important;
+}
+select:focus, input[type="text"]:focus { border-color: #ffa3d1 !important; box-shadow: 0 0 0 3px rgba(255, 163, 209, .16); }
+select option { background: #1d1429; }
+.view-status, .zoom-label, .project-meta { color: #b4a0c4 !important; }
+.sep { background: #3b2b52 !important; }
+.more-menu { background: rgba(28, 19, 43, .97) !important; border-color: rgba(255, 163, 209, .3) !important; border-radius: 12px !important; box-shadow: 0 14px 40px rgba(8, 3, 16, .55) !important; }
+
+/* 3D 锚点标签 */
+.hf-3d-pin {
+  background: rgba(30, 19, 46, .9) !important;
+  border-color: rgba(201, 167, 255, .55) !important;
+  border-radius: 999px !important;
+  color: #fff !important;
+}
+.hf-3d-pin::after { background: rgba(30, 19, 46, .92) !important; border-color: rgba(201, 167, 255, .55) !important; }
+.hf-3d-pin.red { border-color: rgba(255, 130, 160, .9) !important; color: #ffe0ea !important; }
+.hf-3d-pin.red::after { border-color: rgba(255, 130, 160, .9) !important; }
+.hf-3d-pin.callout { border-color: rgba(255, 163, 209, .95) !important; background: rgba(48, 24, 60, .94) !important; border-radius: 12px !important; box-shadow: 0 8px 26px rgba(8, 3, 16, .55), 0 0 18px rgba(244, 114, 182, .3) !important; }
+.hf-3d-pin.callout::after { background: rgba(48, 24, 60, .94) !important; border-color: rgba(255, 163, 209, .95) !important; }
+.hf-3d-pin.callout .dot { background: #ffa3d1 !important; box-shadow: 0 0 8px #ffa3d1 !important; }
+.hf-3d-pin.callout.warn { border-color: rgba(243, 211, 148, .9) !important; background: rgba(54, 38, 24, .94) !important; }
+.hf-3d-pin.callout.warn .dot { background: #f3d394 !important; box-shadow: 0 0 8px #f3d394 !important; }
+.hf-3d-pin .net { color: #c9b6d8 !important; }
+
+/* 原理图 / PCB / BOM */
+.svg-viewport.dark-sch, .pcb-canvas-wrap { background: #120b1c !important; }
+.pcb-sidebar, .docked-inspector, .bom-table-wrap, .files-wrap { background: #1c1329 !important; border-color: #3b2b52 !important; }
+.bom-table-wrap, .files-wrap { border-radius: 14px !important; }
+.info-pre, .info-box, .files-list li { background: #150e21 !important; border-color: #3b2b52 !important; border-radius: 10px !important; }
+.data-table th { background: #261a39 !important; color: #b4a0c4 !important; }
+.data-table th, .data-table td { border-bottom-color: #33254a !important; }
+.data-table tbody tr:hover { background: rgba(255, 163, 209, .10) !important; }
+.files-list a { color: #ffa3d1 !important; }
+.sch-highlight-ring { fill: rgba(255, 120, 190, .2) !important; stroke: #ff7ac0 !important; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #4a3566; border-radius: 999px; }
