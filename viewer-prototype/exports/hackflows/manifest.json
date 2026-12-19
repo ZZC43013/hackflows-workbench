@@ -1,0 +1,227 @@
+{
+  "exportedAt": "2026-12-18T04:23:03.510Z",
+  "project": {
+    "name": "hackflows",
+    "uuid": "b9a1af2a3fae169c80cb61655ef3523c595e65d0fc8b804d74f23f79552f62ea"
+  },
+  "schematics": [
+    {
+      "index": 0,
+      "name": "P1",
+      "uuid": "47f1dd445572ee27",
+      "svg": {
+        "name": "sch_1_P1.svg",
+        "originalName": "sch_1_P1.svg",
+        "size": 416274,
+        "type": "image/svg+xml",
+        "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/sch_1_P1.svg"
+      },
+      "png": {
+        "name": "sch_1_P1.png",
+        "originalName": "sch_1_P1.png",
+        "size": 622922,
+        "type": "image/png",
+        "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/sch_1_P1.png"
+      },
+      "pdf": {
+        "name": "sch_1_P1.pdf",
+        "originalName": "sch_1_P1.pdf",
+        "size": 296061,
+        "type": "",
+        "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/sch_1_P1.pdf"
+      }
+    }
+  ],
+  "pcbs": [
+    {
+      "index": 0,
+      "name": "PCB1",
+      "uuid": "9db68b9761613d3b",
+      "ibom": {
+        "name": "pcb_1_PCB1_ibom.html",
+        "originalName": "pcb_1_PCB1_ibom.html",
+        "size": 85778039,
+        "type": "",
+        "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_ibom.html"
+      },
+      "gerber": {
+        "name": "pcb_1_PCB1_gerber.zip",
+        "originalName": "pcb_1_PCB1_gerber",
+        "size": 147094,
+        "type": "application/zip",
+        "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_gerber.zip"
+      },
+      "pdf": {
+        "name": "pcb_1_PCB1_pcb.pdf",
+        "originalName": "pcb_1_PCB1_pcb.pdf",
+        "size": 1131967,
+        "type": "pdf",
+        "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_pcb.pdf"
+      },
+      "bomCsv": {
+        "name": "pcb_1_PCB1_bom.csv",
+        "originalName": "pcb_1_PCB1_bom.csv",
+        "size": 4142,
+        "type": "text/csv",
+        "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_bom.csv"
+      },
+      "pnpCsv": {
+        "name": "pcb_1_PCB1_pnp.csv",
+        "originalName": "pcb_1_PCB1_pnp",
+        "size": 23900,
+        "type": "text/csv",
+        "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_pnp.csv"
+      },
+      "pcbInfo": {
+        "name": "pcb_1_PCB1_info.json",
+        "originalName": "pcb_1_PCB1_info",
+        "size": 715,
+        "type": "text/plain",
+        "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_info.json"
+      },
+      "model3dObj": {
+        "name": "pcb_1_PCB1_3d.obj",
+        "originalName": "pcb_1_PCB1_3d_obj",
+        "size": 1854975,
+        "type": "application/zip",
+        "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_3d.obj"
+      },
+      "model3dStep": {
+        "name": "pcb_1_PCB1_3d.step",
+        "originalName": "pcb_1_PCB1_3d_step",
+        "size": 37087814,
+        "type": "text/plain",
+        "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_3d.step"
+      },
+      "model3dExtracted": {
+        "dir": "pcb_1_PCB1_3d_extracted",
+        "obj": "pcb_1_PCB1_3d_extracted/pcb_1_PCB1_3d_obj.obj",
+        "mtl": "pcb_1_PCB1_3d_extracted/pcb_1_PCB1_3d_obj.mtl"
+      },
+      "gerberRender": {
+        "dir": "pcb_1_gerber_svg",
+        "topSvg": "pcb_1_gerber_svg/top.svg",
+        "bottomSvg": "pcb_1_gerber_svg/bottom.svg",
+        "topViewBox": [
+          0,
+          0,
+          100000,
+          80000
+        ],
+        "bottomViewBox": [
+          0,
+          0,
+          100000,
+          80000
+        ],
+        "width": 100,
+        "height": 80,
+        "units": "mm"
+      }
+    }
+  ],
+  "models3d": [
+    {
+      "pcbName": "PCB1",
+      "format": "obj",
+      "file": {
+        "name": "pcb_1_PCB1_3d.obj",
+        "originalName": "pcb_1_PCB1_3d_obj",
+        "size": 1854975,
+        "type": "application/zip",
+        "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_3d.obj"
+      }
+    },
+    {
+      "pcbName": "PCB1",
+      "format": "step",
+      "file": {
+        "name": "pcb_1_PCB1_3d.step",
+        "originalName": "pcb_1_PCB1_3d_step",
+        "size": 37087814,
+        "type": "text/plain",
+        "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_3d.step"
+      }
+    }
+  ],
+  "files": [
+    {
+      "name": "sch_1_P1.svg",
+      "originalName": "sch_1_P1.svg",
+      "size": 416274,
+      "type": "image/svg+xml",
+      "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/sch_1_P1.svg"
+    },
+    {
+      "name": "sch_1_P1.png",
+      "originalName": "sch_1_P1.png",
+      "size": 622922,
+      "type": "image/png",
+      "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/sch_1_P1.png"
+    },
+    {
+      "name": "sch_1_P1.pdf",
+      "originalName": "sch_1_P1.pdf",
+      "size": 296061,
+      "type": "",
+      "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/sch_1_P1.pdf"
+    },
+    {
+      "name": "pcb_1_PCB1_ibom.html",
+      "originalName": "pcb_1_PCB1_ibom.html",
+      "size": 85778039,
+      "type": "",
+      "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_ibom.html"
+    },
+    {
+      "name": "pcb_1_PCB1_gerber.zip",
+      "originalName": "pcb_1_PCB1_gerber",
+      "size": 147094,
+      "type": "application/zip",
+      "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_gerber.zip"
+    },
+    {
+      "name": "pcb_1_PCB1_pcb.pdf",
+      "originalName": "pcb_1_PCB1_pcb.pdf",
+      "size": 1131967,
+      "type": "pdf",
+      "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_pcb.pdf"
+    },
+    {
+      "name": "pcb_1_PCB1_bom.csv",
+      "originalName": "pcb_1_PCB1_bom.csv",
+      "size": 4142,
+      "type": "text/csv",
+      "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_bom.csv"
+    },
+    {
+      "name": "pcb_1_PCB1_pnp.csv",
+      "originalName": "pcb_1_PCB1_pnp",
+      "size": 23900,
+      "type": "text/csv",
+      "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_pnp.csv"
+    },
+    {
+      "name": "pcb_1_PCB1_info.json",
+      "originalName": "pcb_1_PCB1_info",
+      "size": 715,
+      "type": "text/plain",
+      "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_info.json"
+    },
+    {
+      "name": "pcb_1_PCB1_3d.obj",
+      "originalName": "pcb_1_PCB1_3d_obj",
+      "size": 1854975,
+      "type": "application/zip",
+      "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_3d.obj"
+    },
+    {
+      "name": "pcb_1_PCB1_3d.step",
+      "originalName": "pcb_1_PCB1_3d_step",
+      "size": 37087814,
+      "type": "text/plain",
+      "path": "D:/桌面/黑客松/青岛/hackflows/viewer-prototype/exports/hackflows/pcb_1_PCB1_3d.step"
+    }
+  ],
+  "errors": []
+}

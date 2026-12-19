@@ -1,0 +1,249 @@
+{
+  "type": "object",
+  "properties": {
+    "reply": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "none",
+        "select",
+        "fit",
+        "zoom",
+        "pcb",
+        "schematic",
+        "xray",
+        "solid",
+        "read",
+        "show",
+        "probe"
+      ]
+    },
+    "ref": {
+      "type": "string"
+    },
+    "views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "surface",
+          "ref",
+          "net",
+          "pad",
+          "camera",
+          "dim"
+        ],
+        "properties": {
+          "surface": {
+            "type": "string",
+            "enum": [
+              "3d",
+              "schematic",
+              "pcb"
+            ]
+          },
+          "ref": {
+            "type": "string"
+          },
+          "net": {
+            "type": "string"
+          },
+          "pad": {
+            "type": "string"
+          },
+          "camera": {
+            "type": "string",
+            "enum": [
+              "whole",
+              "keep"
+            ]
+          },
+          "dim": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "hypotheses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "cause",
+          "why",
+          "expected",
+          "steps"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "cause": { "type": "string" },
+          "why": { "type": "string" },
+          "expected": { "type": "string" },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["action", "ref", "views"],
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "select", "fit", "zoom", "pcb", "schematic", "xray", "solid",
+                    "read", "show", "probe", "inspect", "search", "page", "probeStatus",
+                    "view", "drawer", "camera", "net", "clear", "control", "note", "save"
+                  ]
+                },
+                "ref": { "type": "string" },
+                "views": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["surface", "ref", "net", "pad", "camera", "dim"],
+                    "properties": {
+                      "surface": { "type": "string", "enum": ["3d", "schematic", "pcb"] },
+                      "ref": { "type": "string" },
+                      "net": { "type": "string" },
+                      "pad": { "type": "string" },
+                      "camera": { "type": "string", "enum": ["whole", "keep"] },
+                      "dim": { "type": "boolean" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "suspects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref",
+          "evidence",
+          "next"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "next": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "ref",
+          "views"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "select",
+              "fit",
+              "zoom",
+              "pcb",
+              "schematic",
+              "xray",
+              "solid",
+              "read",
+              "show",
+              "probe",
+              "inspect",
+              "search",
+              "page",
+              "probeStatus",
+              "view",
+              "drawer",
+              "camera",
+              "net",
+              "clear",
+              "control",
+              "note",
+              "save"
+            ]
+          },
+          "ref": {
+            "type": "string"
+          },
+          "views": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "surface",
+                "ref",
+                "net",
+                "pad",
+                "camera",
+                "dim"
+              ],
+              "properties": {
+                "surface": {
+                  "type": "string",
+                  "enum": [
+                    "3d",
+                    "schematic",
+                    "pcb"
+                  ]
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "net": {
+                  "type": "string"
+                },
+                "pad": {
+                  "type": "string"
+                },
+                "camera": {
+                  "type": "string",
+                  "enum": [
+                    "whole",
+                    "keep"
+                  ]
+                },
+                "dim": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "reply",
+    "action",
+    "ref",
+    "views",
+    "hypotheses",
+    "suspects",
+    "steps"
+  ],
+  "additionalProperties": false
+}

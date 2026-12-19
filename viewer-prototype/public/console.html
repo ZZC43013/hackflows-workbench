@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Hackflows · 硬件调试工作台</title>
+  <link rel="stylesheet" href="/inspector-ui.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #0c121b;
+      color: #e2edf8;
+      font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 14px;
+      min-height: 44px;
+      border-bottom: 1px solid #2b3848;
+      background: #121b28;
+      flex-shrink: 0;
+    }
+    .hdr-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .hdr-brand {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+    .hdr-brand em {
+      color: #53e3c4;
+      font-style: normal;
+    }
+    .view-nav {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .nav-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: #9cacc1;
+      padding: 11px 10px;
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .nav-tab:hover { color: #fff; }
+    .nav-tab.active {
+      color: #fff;
+      border-bottom-color: #53e3c4;
+    }
+    .hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+    }
+    .proj-pill {
+      font-size: 11.5px;
+      color: #94a3b8;
+      background: #1a2434;
+      border: 1px solid #2b3848;
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
+    .hdr-link {
+      color: #9cacc1;
+      text-decoration: none;
+      font-size: 12.5px;
+    }
+    .hdr-link:hover { color: #fff; }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(348px, 28vw, 412px);
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    iframe {
+      border: none;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      display: block;
+    }
+
+    /* Right Docked Column: Fixed Meter on Top + Single-Scroll Tabbed Drawer on Bottom */
+    aside.rail {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      background: #131d2b;
+      border-left: 1px solid #2b3848;
+    }
+    .meter-card {
+      flex-shrink: 0;
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid #2b3848;
+      background: #141f2e;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .meter-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    #tag {
+      font-size: 11px;
+      color: #fbbf66;
+      border: 1px solid currentColor;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+    #tag.live { color: #54e5c6; }
+    .display {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 6px 0 4px;
+    }
+    .reading-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      min-width: 0;
+    }
+    #reading {
+      font: 600 clamp(28px, 2.7vw, 40px)/1.05 ui-monospace, Consolas, monospace;
+      letter-spacing: -0.04em;
+      color: #52ecc6;
+    }
+    #unit {
+      font-size: 17px;
+      font-weight: 600;
+      color: #52ecc6;
+    }
+    .reading-meta {
+      text-align: right;
+      font-size: 11.5px;
+      color: #9cacc1;
+      line-height: 1.35;
+    }
+    .reading-meta small { display: block; }
+    svg.spark {
+      width: 100%;
+      height: 54px;
+      margin: 6px 0 4px;
+      display: block;
+      background: repeating-linear-gradient(#243346 0 1px, transparent 1px 18px);
+      border-radius: 4px;
+    }
+    .meter-stats {
+      font-size: 11px;
+      color: #8b9bb4;
+    }
+    #message {
+      margin: 6px 0 8px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #9cacc1;
+      min-height: 18px;
+    }
+    .btn, select {
+      background: #222f42;
+      border: 1px solid #34455b;
+      color: #e2edf8;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn:hover, select:hover { border-color: #58dac2; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sm { padding: 3px 8px; font-size: 11.5px; }
+    #live {
+      background: #54e5c6;
+      border-color: #54e5c6;
+      color: #092124;
+      font-weight: 600;
+      flex: 1;
+    }
+    .cam-card {
+      flex-shrink: 0;
+      padding: 10px 14px;
+      border-bottom: 1px solid #2b3848;
+      background: #101a27;
+    }
+    .cam-title { font-size: 13px; font-weight: 700; }
+    .cam-url-row { display: flex; gap: 6px; margin-top: 8px; }
+    #camUrl {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 8px;
+      border: 1px solid #34455b;
+      border-radius: 6px;
+      background: #0c121b;
+      color: #e2edf8;
+      font: 11px ui-monospace, Consolas, monospace;
+    }
+    #camFrameWrap {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      margin-top: 8px;
+      overflow: hidden;
+      border: 1px solid #263448;
+      border-radius: 5px;
+      background: #080c12;
+    }
+    .cam-card [hidden] { display: none !important; }
+    #camFrame { width: 100%; height: 100%; border: 0; display: block; }
+    #camPlaceholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      color: #8b9bb4;
+      text-align: center;
+      pointer-events: none;
+    }
+    #camStatus { margin: 6px 0 0; color: #9cacc1; font-size: 11px; }
+    #camError { margin: 4px 0 0; color: #fca5a5; font-size: 11px; }
+
+    .io-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .io-head small, .io-muted { color: #8b9bb4; font-size: 11px; }
+    #camIoBadge { color: #fbbf66; border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; font-size: 10.5px; }
+    #camIoBadge.live { color: #54e5c6; }
+    #camIoError { margin: 8px 0; color: #fca5a5; font-size: 11.5px; white-space: pre-wrap; }
+    .io-card { margin-top: 10px; padding: 10px; border: 1px solid #263448; border-radius: 7px; background: #0e1622; }
+    .io-card h3 { margin: 0 0 7px; font-size: 12.5px; }
+    .io-card p { margin: 5px 0; color: #b7c5d8; font-size: 11.5px; overflow-wrap: anywhere; }
+    .io-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .io-actions .btn { flex: 1; }
+    .io-bus-grid { display: grid; grid-template-columns: 1fr; gap: 0; }
+    #camIoReceipt { margin-top: 8px; padding: 7px; border-radius: 5px; background: #141f2e; color: #9cacc1; font: 10.5px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+    #camIoReceipt.live { color: #54e5c6; }
+
+    /* Bottom Drawer: Fixed Tabs + Single Scroll Body */
+    .drawer {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .drawer-tabs {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 0 10px;
+      background: #111a26;
+      border-bottom: 1px solid #2b3848;
+    }
+    .drawer-tab-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .drawer-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: #9cacc1;
+      padding: 9px 10px;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .drawer-tab:hover { color: #fff; }
+    .drawer-tab.active {
+      color: #fff;
+      border-bottom-color: #53e3c4;
+    }
+    .tab-badge {
+      font-size: 10.5px;
+      font-family: ui-monospace, Consolas, monospace;
+      color: #53e3c4;
+      background: rgba(83, 227, 196, 0.14);
+      border-radius: 999px;
+      padding: 0 6px;
+      line-height: 1.5;
+    }
+    .tab-badge.empty { display: none; }
+
+    .drawer-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px 16px;
+    }
+    .drawer-panel { display: none; }
+    .drawer-panel.active { display: block; }
+
+    /* Testpoint Tab */
+    .tp-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .tp-panel-head small { color: #8b9bb4; font-size: 11.5px; }
+    #ref { width: 100%; }
+    #target {
+      margin: 10px 0;
+      padding: 9px 10px;
+      border-radius: 6px;
+      background: #0e1622;
+      border: 1px solid #263448;
+      color: #cad8ec;
+      font-size: 12px;
+      line-height: 1.65;
+      white-space: pre-line;
+    }
+    #save { width: 100%; }
+
+    /* History Tab */
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .history-head small { color: #8b9bb4; font-size: 11.5px; }
+    #history {
+      padding: 0;
+      margin: 0;
+      list-style: none;
+      font: 12.5px/1.6 ui-monospace, Consolas, monospace;
+    }
+    #history li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid #263448;
+    }
+    .hist-val {
+      color: #52ecc6;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .hist-tag {
+      font-size: 10.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 5px;
+    }
+    .hist-tag.sim {
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    .hist-tag.live {
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .history-empty {
+      color: #8b9bb4;
+      font-size: 12px;
+      padding: 10px 0;
+    }
+    .hidden { display: none !important; }
+
+    /* Narrow Screen Vertical Split */
+    @media (max-width: 960px) {
+      header {
+        flex-wrap: wrap;
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .hdr-left { flex-wrap: wrap; gap: 8px; }
+      .nav-tab { padding: 6px 8px; font-size: 12px; }
+      main {
+        grid-template-columns: 100%;
+        grid-template-rows: minmax(260px, 48%) minmax(260px, 52%);
+      }
+      aside.rail {
+        border-left: none;
+        border-top: 1px solid #374358;
+        overflow-y: auto;
+      }
+      .drawer { flex: 1 0 300px; }
+      .meter-card { padding: 8px 12px; }
+      svg.spark { height: 38px; margin: 4px 0; }
+      #reading { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hdr-left">
+      <div class="hdr-brand"><em>Hackflows</em> 硬件调试工作台</div>
+      <nav class="view-nav" aria-label="视图切换">
+        <button type="button" class="nav-tab active" data-view-tab="3d">3D 模型</button>
+        <button type="button" class="nav-tab" data-view-tab="sch">原理图</button>
+        <button type="button" class="nav-tab" data-view-tab="pcb">PCB</button>
+        <button type="button" class="nav-tab" data-view-tab="bom">BOM &amp; 文件</button>
+      </nav>
+    </div>
+    <div class="hdr-right">
+      <span id="projectPill" class="proj-pill">加载中…</span>
+      <a class="hdr-link" href="/" target="_blank" rel="noopener">工程与导出 ↗</a>
+    </div>
+  </header>
+
+  <main>
+    <iframe id="viewer" title="交互式电路板" src="/?embed=1"></iframe>
+
+    <aside class="rail">
+      <!-- Fixed Meter Card -->
+      <section class="meter-card" aria-label="DM40A 数字万用表">
+        <div class="row">
+          <span class="meter-title">DM40A 数字万用表</span>
+          <span id="tag">未连接</span>
+        </div>
+        <div class="display">
+          <div class="reading-wrap">
+            <span id="reading">—</span>
+            <span id="unit"></span>
+          </div>
+          <div class="reading-meta">
+            <small id="mode">等待数据</small>
+            <small id="time"></small>
+          </div>
+        </div>
+        <svg class="spark" viewBox="0 0 300 100" preserveAspectRatio="none" aria-label="最近60次采样趋势">
+          <polyline id="trace" fill="none" stroke="#54e5c6" stroke-width="2" vector-effect="non-scaling-stroke" />
+        </svg>
+        <div class="row meter-stats">
+          <small id="low">最低 —</small>
+          <small>最近 60 次</small>
+          <small id="high">最高 —</small>
+        </div>
+        <p id="message">实时连接只读取仪表当前档位，可先试用模拟读数。</p>
+        <div class="row">
+          <button type="button" id="live" class="btn">连接仪表</button>
+          <button type="button" id="demo" class="btn">模拟读数</button>
+        </div>
+      </section>
+
+      <section class="cam-card" aria-label="松果 CAM 视频">
+        <div class="row">
+          <span class="cam-title">松果 CAM</span>
+          <span id="camBadge" class="proj-pill">未连接</span>
+        </div>
+        <div class="cam-url-row">
+          <input id="camUrl" type="url" inputmode="url" placeholder="粘贴设备打印的 WebRTC URL" aria-label="CAM WebRTC 地址" />
+          <button type="button" id="camConnect" class="btn btn-sm">连接</button>
+          <button type="button" id="camDisconnect" class="btn btn-sm" disabled>断开</button>
+        </div>
+        <div id="camFrameWrap">
+          <iframe id="camFrame" title="松果 CAM 视频流" allow="autoplay; camera; microphone" referrerpolicy="no-referrer" hidden></iframe>
+          <div id="camPlaceholder">粘贴 PineaCAM 程序打印的 WebRTC URL 后连接</div>
+        </div>
+        <p id="camStatus" role="status">视频源尚未连接。模拟 CAM 事件不会显示为实时画面。</p>
+        <p id="camError" role="alert"></p>
+      </section>
+
+      <!-- Bottom Single-Scroll Tabbed Drawer -->
+      <section class="drawer" aria-label="器件、测点与记录">
+        <div class="drawer-tabs" role="tablist">
+          <div class="drawer-tab-group">
+            <button type="button" class="drawer-tab active" role="tab" aria-selected="true" data-drawer="component">
+              器件 <span id="badgeComponent" class="tab-badge empty"></span>
+            </button>
+            <button type="button" class="drawer-tab" role="tab" aria-selected="false" data-drawer="testpoint">
+              测点 <span id="badgeTestpoint" class="tab-badge empty"></span>
+            </button>
+            <button type="button" class="drawer-tab" role="tab" aria-selected="false" data-drawer="history">
+              记录 <span id="badgeHistory" class="tab-badge empty"></span>
+            </button>
+            <button type="button" class="drawer-tab" role="tab" aria-selected="false" data-drawer="cam-io">
+              CAM IO
+            </button>
+          </div>
+          <button type="button" id="btnConsoleClear" class="btn btn-sm hidden">清空</button>
+        </div>
+
+        <div class="drawer-scroll" id="drawerScroll">
+          <!-- Tab 1: Shared Component Inspector -->
+          <div id="panel-component" class="drawer-panel active" role="tabpanel">
+            <div id="consoleInspector" data-designator="">正在等待板卡加载…</div>
+          </div>
+
+          <!-- Tab 2: Test Point Reference & Confirm -->
+          <div id="panel-testpoint" class="drawer-panel" role="tabpanel">
+            <div class="tp-panel-head">
+              <strong>测点参考</strong>
+              <small id="tpBoardLabel">Hackflows V0.6 · 设计预期</small>
+            </div>
+            <select id="ref" aria-label="选择测点">
+              <option value="">选择测点并在模型中定位</option>
+            </select>
+            <div id="target">选点仅作定位，不会自动判定表笔位置。</div>
+            <button type="button" id="save" class="btn btn-accent" disabled>确认表笔位置并记录</button>
+          </div>
+
+          <!-- Tab 3: Session History -->
+          <div id="panel-history" class="drawer-panel" role="tabpanel">
+            <div class="history-head">
+              <strong>本页确认记录</strong>
+              <small>刷新后清空 · 区分模拟与实测</small>
+            </div>
+            <div id="historyEmpty" class="history-empty">尚无确认记录。选中测点并在采样后点击“确认记录”即可保存。</div>
+            <ul id="history"></ul>
+          </div>
+
+          <div id="panel-cam-io" class="drawer-panel" role="tabpanel" aria-label="松果 CAM IO 调试">
+            <div class="io-head">
+              <div>
+                <strong>松果 CAM IO 调试</strong><br />
+                <small>通过本机代理连接设备 · 不在浏览器中保存认证信息</small>
+              </div>
+              <span id="camIoBadge">未查询</span>
+            </div>
+            <div class="row">
+              <span id="camIoDevice" class="io-muted">尚未查询设备</span>
+              <button type="button" id="camIoRefresh" class="btn btn-sm">刷新状态</button>
+            </div>
+            <p id="camIoError" role="alert"></p>
+
+            <section class="io-card" aria-label="板载指示灯控制">
+              <div class="row"><h3>板载指示灯 · A6</h3><span id="camIoLevel" class="io-muted">电平未知</span></div>
+              <p>只控制 CAM 板载系统状态灯；设置后显示设备回读结果。</p>
+              <div class="io-actions">
+                <button type="button" id="camIoSet0" class="btn" disabled>设为 0</button>
+                <button type="button" id="camIoSet1" class="btn" disabled>设为 1</button>
+              </div>
+              <div id="camIoReceipt" aria-live="polite">尚无 GPIO 操作回执。</div>
+            </section>
+
+            <div class="io-bus-grid" aria-label="总线能力">
+              <section class="io-card">
+                <h3>UART · 只读能力清单</h3>
+                <p id="camIoUartDevices">设备节点：未查询</p>
+                <p id="camIoUartNotice">外设连接未确认，控制未启用。</p>
+              </section>
+              <section class="io-card">
+                <h3>I²C · 只读能力清单</h3>
+                <p id="camIoI2cBuses">总线：未查询</p>
+                <p>未扫描设备；外设连接未确认，控制未启用。</p>
+              </section>
+              <section class="io-card">
+                <h3>SPI · 只读能力清单</h3>
+                <p id="camIoSpiDevices">设备节点：未查询</p>
+                <p>连接器映射未确认，控制未启用。</p>
+              </section>
+            </div>
+            <p id="camIoMeta" class="io-muted">UART、I²C、SPI 不会在此页面发送数据或扫描总线。</p>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="/console.js"></script>
+</body>
+</html>

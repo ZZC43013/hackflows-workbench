@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Hackflows · 3D 表笔测试教程（独立开发版）</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"><em>Hackflows</em> 3D 表笔测试教程</span>
+      <span class="badge">独立开发目录 · probe-tutorial</span>
+      <span id="boardBadge" class="badge muted">加载中…</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="btnCamFocus" class="btn btn-sm">聚焦当前测点</button>
+      <button type="button" id="btnCamOverview" class="btn btn-sm">全景</button>
+      <button type="button" id="btnCamTop" class="btn btn-sm">顶视图</button>
+      <button type="button" id="btnXray" class="btn btn-sm">透视板体</button>
+      <button type="button" id="btnToggleCable" class="btn btn-sm active">表笔线缆</button>
+      <span id="statusText" class="status-pill">初始化 3D…</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="viewport-pane" aria-label="3D 表笔动画视图">
+      <div id="threeCanvasHost" class="canvas-host"></div>
+
+      <!-- Projected 3D floating callout labels -->
+      <div id="labelRed" class="probe-label probe-label-red hidden">
+        <span class="dot"></span>
+        <span class="txt">红表笔 · —</span>
+      </div>
+      <div id="labelBlack" class="probe-label probe-label-black hidden">
+        <span class="dot"></span>
+        <span class="txt">黑表笔 · —</span>
+      </div>
+      <div id="labelTargetRed" class="probe-label probe-label-target hidden">
+        <span class="dot"></span>
+        <span class="txt">目标红表笔 · —</span>
+      </div>
+      <div id="labelTargetBlack" class="probe-label probe-label-target-gnd hidden">
+        <span class="dot"></span>
+        <span class="txt">目标黑表笔 · —</span>
+      </div>
+
+      <div class="viewport-hud">
+        <span id="phaseBadge" class="phase-pill">等待模型</span>
+        <span class="hud-hint">左键旋转 · 滚轮缩放 · 右键平移 · 点击测试点直接飞笔 · ←/→ 切换步骤 · Space 重播</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="表笔测试教程步骤">
+      <section class="panel-card live-card">
+        <div class="section-head">
+          <h2>AI 实时联调（当前 / 目标）</h2>
+          <span id="sseBadge" class="sse-pill offline">连接中…</span>
+        </div>
+        <div class="live-status-row">
+          <span id="alignmentBadge" class="align-pill idle">教程模式</span>
+          <span id="liveSource" class="mini-note">来源: init</span>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-box cur">
+            <div class="compare-label">目前位置 (Actual)</div>
+            <div id="liveCurrentRed" class="compare-val">—</div>
+            <div id="liveCurrentGnd" class="compare-sub">黑表笔: —</div>
+          </div>
+          <div class="compare-box tgt">
+            <div class="compare-label">目标位置 (Target)</div>
+            <div id="liveTargetRed" class="compare-val">—</div>
+            <div id="liveTargetGnd" class="compare-sub">黑表笔: —</div>
+          </div>
+        </div>
+        <div id="liveInstruction" class="live-instruction">
+          等待 AI 调用 <code>POST /api/probe-command</code>，或点击下方按钮模拟联调派单。
+        </div>
+        <div class="live-actions">
+          <button type="button" id="btnConfirmMoved" class="btn btn-sm btn-primary" disabled>确认已移到目标</button>
+          <button type="button" id="btnSimAiDispatch" class="btn btn-sm">模拟 AI 派单</button>
+          <button type="button" id="btnCopyCurl" class="btn btn-sm">复制 curl</button>
+        </div>
+      </section>
+
+      <section class="panel-card meter-card-ui">
+        <div class="section-head">
+          <h2>DM40A 读数与确认落库</h2>
+          <span id="meterFreshBadge" class="sse-pill offline">无读数</span>
+        </div>
+        <div class="meter-readout-row">
+          <div id="meterValue" class="meter-big">—</div>
+          <div class="meter-meta">
+            <div id="meterModeTag">DC V</div>
+            <div id="meterSourceTag" class="mini-note">等待 DM40A 或开启模拟</div>
+          </div>
+        </div>
+        <div id="meterWarnBanner" class="meter-warn hidden">
+          表笔未就位 — 请先按虚影移动到目标，再点确认或语音说“好了”自动落库。
+        </div>
+        <div class="meter-controls">
+          <select id="meterSimPreset" aria-label="DM40A 模拟场景">
+            <option value="normal">模拟: 正常板 (5V/3.3V)</option>
+            <option value="reset_low">模拟: 复位拉低 (TP4≈0.08V)</option>
+            <option value="enable_low">模拟: 使能拉低 (EN≈0.12V)</option>
+          </select>
+          <button type="button" id="btnToggleMeterSim" class="btn btn-sm">开启模拟</button>
+          <button type="button" id="btnVoiceConfirm" class="btn btn-sm" title="对着麦克风说：好了 / 放好了 / 已就位 / 确认">🎤 语音确认</button>
+        </div>
+        <div id="voiceStatusLine" class="mini-note" style="margin-top:5px;">
+          无需摄像头：操作者说“好了/已就位”或点击“确认已移到目标”即自动记录当前读数。
+        </div>
+        <div class="record-head">
+          <span id="recordCountLabel">已确认记录 (0)</span>
+          <div style="display:flex;gap:5px;">
+            <button type="button" id="btnExportRecords" class="btn btn-sm">导出 JSON</button>
+            <button type="button" id="btnClearRecords" class="btn btn-sm">清空</button>
+          </div>
+        </div>
+        <div id="recordsList" class="records-list">
+          <div class="records-empty">暂无确认记录。先开启 DM40A 模拟（或接入真机流），再点击“确认已移到目标”。</div>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <div class="step-head">
+          <span id="stepBadge" class="step-badge">第 1 步</span>
+          <span id="progressText" class="progress-text">1 / 5</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill" style="width: 20%;"></div>
+        </div>
+        <h1 id="stepTitle" class="step-title">正在加载教程…</h1>
+        <p id="stepAction" class="step-action"></p>
+
+        <div class="probe-grid">
+          <div class="probe-box red">
+            <div class="probe-box-label"><span class="dot"></span>红表笔（测量端）</div>
+            <div id="redTargetTitle" class="probe-box-val">—</div>
+            <div id="redTargetMeta" class="probe-box-meta">—</div>
+          </div>
+          <div class="probe-box black">
+            <div class="probe-box-label"><span class="dot"></span>黑表笔（地参考）</div>
+            <div id="blackTargetTitle" class="probe-box-val">—</div>
+            <div id="blackTargetMeta" class="probe-box-meta">—</div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <div class="info-row"><span>仪表档位</span><strong id="meterMode">—</strong></div>
+          <div class="info-row"><span>设计预期</span><strong id="expectedVal" class="accent">—</strong></div>
+          <div class="info-row"><span>测试条件</span><strong id="conditionVal">—</strong></div>
+        </div>
+
+        <div class="callout tip">
+          <strong>排查提示</strong>
+          <p id="stepTip">—</p>
+        </div>
+        <div class="callout safety">
+          <strong>安全提醒</strong>
+          <p id="stepSafety">—</p>
+        </div>
+
+        <div class="controls-row">
+          <button type="button" id="btnPrev" class="btn">← 上一步</button>
+          <button type="button" id="btnReplay" class="btn btn-primary">重播落笔</button>
+          <button type="button" id="btnNext" class="btn">下一步 →</button>
+        </div>
+        <div class="controls-row secondary">
+          <button type="button" id="btnAutoPlay" class="btn btn-sm">▶ 自动演示全部步骤</button>
+          <label class="speed-control">
+            <span>动画速度</span>
+            <select id="speedSelect" aria-label="动画速度">
+              <option value="0.7">0.7×</option>
+              <option value="1" selected>1.0×</option>
+              <option value="1.5">1.5×</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <div class="section-head">
+          <h2>核心引导路线</h2>
+          <span class="mini-note">点击跳转并播放动画</span>
+        </div>
+        <div id="coreStepsList" class="step-list"></div>
+      </section>
+
+      <section class="panel-card">
+        <div class="section-head">
+          <h2>直接测元器件 / 引脚</h2>
+          <span class="mini-note">支持 69 个器件 · 全引脚坐标</span>
+        </div>
+        <div class="comp-picker-row">
+          <select id="compSelect" aria-label="选择元器件"></select>
+          <button type="button" id="btnPinAsTarget" class="btn btn-sm btn-primary">设为 AI 目标</button>
+        </div>
+        <div id="compPinMeta" class="mini-note" style="margin:5px 0 6px;">选择器件后点击任意引脚，可直接把表笔落到焊盘上。</div>
+        <div id="pinGrid" class="pin-grid"></div>
+      </section>
+
+      <section class="panel-card">
+        <div class="section-head">
+          <h2>全部测试点 (TP1–TP15)</h2>
+          <span class="mini-note">黑表笔默认 TP11 GND</span>
+        </div>
+        <div id="allTpGrid" class="tp-grid"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

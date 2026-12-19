@@ -1,0 +1,170 @@
+[
+  {
+    "v": 1,
+    "board_id": "hackflows-v0.6",
+    "session_id": "demo-normal",
+    "seq": 1,
+    "ts_ms": 1800000001000,
+    "source": "mock",
+    "type": "serial.status",
+    "data": {
+      "heartbeat": "seen"
+    }
+  },
+  {
+    "v": 1,
+    "board_id": "hackflows-v0.6",
+    "session_id": "demo-normal",
+    "seq": 2,
+    "ts_ms": 1800000002000,
+    "source": "mock",
+    "type": "focus.changed",
+    "data": {
+      "ref": "TP1"
+    }
+  },
+  {
+    "v": 1,
+    "board_id": "hackflows-v0.6",
+    "session_id": "demo-normal",
+    "seq": 3,
+    "ts_ms": 1800000003000,
+    "source": "mock",
+    "type": "probe.confirmed",
+    "data": {
+      "ref": "TP1"
+    }
+  },
+  {
+    "v": 1,
+    "board_id": "hackflows-v0.6",
+    "session_id": "demo-normal",
+    "seq": 4,
+    "ts_ms": 1800000004000,
+    "source": "mock",
+    "type": "meter.reading",
+    "data": {
+      "ref": "TP1",
+      "mode": "dc_voltage",
+      "value": 5.01,
+      "unit": "V"
+    }
+  },
+  {
+    "v": 1,
+    "board_id": "hackflows-v0.6",
+    "session_id": "demo-normal",
+    "seq": 5,
+    "ts_ms": 1800000005000,
+    "source": "mock",
+    "type": "focus.changed",
+    "data": {
+      "ref": "TP2"
+    }
+  },
+  {
+    "v": 1,
+    "board_id": "hackflows-v0.6",
+    "session_id": "demo-normal",
+    "seq": 6,
+    "ts_ms": 1800000006000,
+    "source": "mock",
+    "type": "probe.confirmed",
+    "data": {
+      "ref": "TP2"
+    }
+  },
+  {
+    "v": 1,
+    "board_id": "hackflows-v0.6",
+    "session_id": "demo-normal",
+    "seq": 7,
+    "ts_ms": 1800000007000,
+    "source": "mock",
+    "type": "meter.reading",
+    "data": {
+      "ref": "TP2",
+      "mode": "dc_voltage",
+      "value": 3.3,
+      "unit": "V"
+    }
+  },
+  {
+    "v": 1,
+    "board_id": "hackflows-v0.6",
+    "session_id": "demo-normal",
+    "seq": 8,
+    "ts_ms": 1800000008000,
+    "source": "mock",
+    "type": "focus.changed",
+    "data": {
+      "ref": "TP3"
+    }
+  },
+  {
+    "v": 1,
+    "board_id": "hackflows-v0.6",
+    "session_id": "demo-normal",
+    "seq": 9,
+    "ts_ms": 1800000009000,
+    "source": "mock",
+    "type": "probe.confirmed",
+    "data": {
+      "ref": "TP3"
+    }
+  },
+  {
+    "v": 1,
+    "board_id": "hackflows-v0.6",
+    "session_id": "demo-normal",
+    "seq": 10,
+    "ts_ms": 1800000010000,
+    "source": "mock",
+    "type": "meter.reading",
+    "data": {
+      "ref": "TP3",
+      "mode": "dc_voltage",
+      "value": 5.0,
+      "unit": "V"
+    }
+  },
+  {
+    "v": 1,
+    "board_id": "hackflows-v0.6",
+    "session_id": "demo-normal",
+    "seq": 11,
+    "ts_ms": 1800000011000,
+    "source": "mock",
+    "type": "focus.changed",
+    "data": {
+      "ref": "TP4"
+    }
+  },
+  {
+    "v": 1,
+    "board_id": "hackflows-v0.6",
+    "session_id": "demo-normal",
+    "seq": 12,
+    "ts_ms": 1800000012000,
+    "source": "mock",
+    "type": "probe.confirmed",
+    "data": {
+      "ref": "TP4"
+    }
+  },
+  {
+    "v": 1,
+    "board_id": "hackflows-v0.6",
+    "session_id": "demo-normal",
+    "seq": 13,
+    "ts_ms": 1800000013000,
+    "source": "mock",
+    "type": "meter.reading",
+    "data": {
+      "ref": "TP4",
+      "mode": "dc_voltage",
+      "value": 3.28,
+      "unit": "V"
+    }
+  }
+]

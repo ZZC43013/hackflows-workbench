@@ -1,0 +1,17 @@
+{
+  "name": "lceda-cli-viewer-prototype",
+  "version": "1.0.0",
+  "description": "Auto-export PCB, Schematic, and 3D models via JLCEDA Pro CLI and browse/interact in browser",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "export": "node cli-exporter.js"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "express": "^4.21.2",
+    "gerber-to-svg": "^4.2.8",
+    "pcb-stackup": "^4.2.8",
+    "three": "^0.170.0"
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+.cache/
+review/
+__pycache__/
+*.log
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.DS_Store
+Thumbs.db
+viewer-prototype/exports/*/pcb_1_PCB1_ibom.html
+viewer-prototype/exports/*/pcb_1_PCB1_3d.step

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>JLCEDA CLI 自动导出与浏览器交互原型</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./inspector-ui.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">JLCEDA CLI</span>
+      <h1>PCB · 原理图 · 3D 模型浏览器原型</h1>
+    </div>
+
+    <div class="toolbar-controls">
+      <div class="control-group">
+        <label for="projectSelect">工程文件</label>
+        <select id="projectSelect"></select>
+        <input id="customProjectPath" type="text" placeholder="或输入 .epro2 / .eprj3 路径..." />
+      </div>
+
+      <label class="checkbox-label" title="额外导出 STEP 格式 3D 模型（耗时较长）">
+        <input type="checkbox" id="optStep" />
+        <span>STEP</span>
+      </label>
+      <label class="checkbox-label" title="额外导出完整 iBOM HTML（文件较大）">
+        <input type="checkbox" id="optIbom" />
+        <span>iBOM</span>
+      </label>
+
+      <button id="btnExport" class="btn btn-primary">⚡ CLI 自动导出</button>
+
+      <div class="control-group">
+        <label for="bundleSelect">已导出项目</label>
+        <select id="bundleSelect"></select>
+      </div>
+    </div>
+  </header>
+
+  <div id="logDrawer" class="log-drawer hidden">
+    <div class="log-header">
+      <span id="logStatus">CLI 导出日志</span>
+      <button id="btnCloseLog" class="btn btn-sm">收起</button>
+    </div>
+    <pre id="logOutput" class="log-output"></pre>
+  </div>
+
+  <nav class="tabbar">
+    <div class="tabs">
+      <button class="tab active" data-tab="3d">🧊 3D 模型视图</button>
+      <button class="tab" data-tab="sch">📐 原理图视图</button>
+      <button class="tab" data-tab="pcb">🟩 PCB 交互视图</button>
+      <button class="tab" data-tab="bom">📋 BOM &amp; 坐标 / 文件</button>
+    </div>
+    <div id="projectMeta" class="project-meta">未加载导出包</div>
+  </nav>
+
+  <main class="workspace">
+    <!-- 3D View -->
+    <section id="view-3d" class="view active">
+      <div class="view-toolbar view-toolbar-3d">
+        <button class="btn btn-sm" data-cam="reference">斜视图</button>
+        <button class="btn btn-sm" data-cam="iso">等轴测</button>
+        <button class="btn btn-sm" data-cam="top">顶视图</button>
+        <button class="btn btn-sm" data-cam="bottom">底视图</button>
+        <span class="sep"></span>
+        <button id="btnXray3d" class="btn btn-sm" title="半透明板体，透视真实底层走线与过孔">透视板体</button>
+        <button id="btnMaterialMode" class="btn btn-sm" title="切换板面材质">材质：导出</button>
+        <span class="sep"></span>
+        <input id="search3dInput" type="text" class="input-sm" style="width:128px;" placeholder="位号 (如 U1, TP4)" aria-label="定位器件位号" />
+        <button id="btnSearch3d" class="btn btn-sm">定位</button>
+        <div class="more-menu-wrap">
+          <button id="btnMore3d" class="btn btn-sm" aria-expanded="false" aria-haspopup="true">更多 ▾</button>
+          <div id="moreMenu3d" class="more-menu hidden" role="menu">
+            <button class="btn btn-sm" data-cam="front">正视图</button>
+            <button id="btnWireframe" class="btn btn-sm">线框模式</button>
+            <button id="btnFlylines3d" class="btn btn-sm" title="在3D空间叠加弧形飞线">3D 飞线</button>
+            <button id="btnAutoRotate" class="btn btn-sm">自动旋转</button>
+            <button id="btnGrid" class="btn btn-sm">参考网格</button>
+            <button id="btnTheme3d" class="btn btn-sm">浅色背景</button>
+            <button id="btnScreenshot3d" class="btn btn-sm">保存截图</button>
+          </div>
+        </div>
+        <span id="status3d" class="view-status">就绪</span>
+      </div>
+      <div class="canvas-wrap">
+        <div id="threeContainer" class="three-container"></div>
+        <aside id="inspector3d" class="docked-inspector inspector-3d">
+          <div class="inspector-header">
+            <h3>器件属性与追线</h3>
+            <button id="btnClear3dNet" class="btn btn-sm hidden">清空</button>
+          </div>
+          <div class="inspector-scroll">
+            <div id="picked3dInfo" class="inspector-content" data-designator="">尚未选中器件</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Schematic View -->
+    <section id="view-sch" class="view">
+      <div class="view-toolbar">
+        <select id="schPageSelect" class="select-sm"></select>
+        <button id="btnSchFit" class="btn btn-sm">适应屏幕</button>
+        <button id="btnSchZoomIn" class="btn btn-sm">＋</button>
+        <button id="btnSchZoomOut" class="btn btn-sm">－</button>
+        <span id="schZoomLabel" class="zoom-label">100%</span>
+        <span class="sep"></span>
+        <input id="schSearchInput" type="text" class="input-sm" placeholder="搜索位号/网络 (如 U1, STM32)..." />
+        <button id="btnSchSearch" class="btn btn-sm">定位</button>
+        <button id="btnSchClear" class="btn btn-sm">清除高亮</button>
+        <button id="btnSchTheme" class="btn btn-sm">深色图纸</button>
+        <span id="schMatchInfo" class="view-status"></span>
+      </div>
+      <div id="schViewport" class="svg-viewport">
+        <div id="schStage" class="svg-stage"></div>
+      </div>
+    </section>
+
+    <!-- PCB Interactive View -->
+    <section id="view-pcb" class="view">
+      <div class="view-toolbar">
+        <button class="btn btn-sm active" data-layer="T">顶面 (Top Gerber)</button>
+        <button class="btn btn-sm" data-layer="B">底面 (Bottom Gerber)</button>
+        <label class="checkbox-label">
+          <input type="checkbox" id="chkPcbOverlay" checked />
+          <span>叠加元件定位框</span>
+        </label>
+        <span class="sep"></span>
+        <button id="btnPcbFit" class="btn btn-sm">适应板框</button>
+        <input id="pcbSearchInput" type="text" class="input-sm" placeholder="搜索元件位号 (如 U1, C3)..." />
+        <button id="btnPcbSearch" class="btn btn-sm">定位</button>
+        <span class="sep"></span>
+        <a id="linkPcbPdf" class="btn btn-sm hidden" target="_blank">📄 打开 PCB PDF</a>
+        <a id="linkPcbIbom" class="btn btn-sm hidden" target="_blank">🔍 打开 iBOM</a>
+        <span id="pcbStatus" class="view-status"></span>
+      </div>
+      <div class="pcb-split">
+        <div class="pcb-canvas-wrap">
+          <canvas id="pcbCanvas"></canvas>
+        </div>
+        <aside class="pcb-sidebar">
+          <h3>元件属性与交叉定位</h3>
+          <div id="pcbComponentDetail" class="info-box">点击画布中的元件查看坐标、封装、引脚数与数据手册</div>
+          <h4>PCB 统计信息</h4>
+          <pre id="pcbInfoText" class="info-pre"></pre>
+        </aside>
+      </div>
+    </section>
+
+    <!-- BOM & Files View -->
+    <section id="view-bom" class="view">
+      <div class="view-toolbar">
+        <input id="bomSearchInput" type="text" class="input-sm" placeholder="筛选 BOM / 位号 / 型号..." />
+        <span id="bomCount" class="view-status"></span>
+      </div>
+      <div class="bom-layout">
+        <div class="bom-table-wrap">
+          <h3>物料清单 (BOM) — 点击行可在 PCB / 原理图中定位</h3>
+          <table id="bomTable" class="data-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="files-wrap">
+          <h3>CLI 导出文件清单</h3>
+          <ul id="filesList" class="files-list"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

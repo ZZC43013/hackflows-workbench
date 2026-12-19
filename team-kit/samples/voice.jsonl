@@ -1,0 +1,13 @@
+{"v": 1, "source": "mock", "session_id": "demo-voice", "board_id": "hackflows-v0.6", "seq": 1, "ts_ms": 1800000001000, "type": "focus.changed", "data": {"ref": "TP4", "step_id": "s1", "via": "mouse"}}
+{"v": 1, "source": "mock", "session_id": "demo-voice", "board_id": "hackflows-v0.6", "seq": 2, "ts_ms": 1800000002000, "type": "voice.partial", "data": {"text": "帮我修改固件"}}
+{"v": 1, "source": "mock", "session_id": "demo-voice", "board_id": "hackflows-v0.6", "seq": 3, "ts_ms": 1800000003000, "type": "voice.final", "data": {"text": "帮我修改固件，不，先只查一下复位逻辑，别改代码"}}
+{"v": 1, "source": "mock", "session_id": "demo-voice", "board_id": "hackflows-v0.6", "seq": 4, "ts_ms": 1800000004000, "type": "task.submitted", "data": {"request_id": "r1", "task_id": "t1", "intent": "analyze", "target": "mock-native", "scope": "read_only", "text": "结合固件和原理图检查复位逻辑"}}
+{"v": 1, "source": "mock", "session_id": "demo-voice", "board_id": "hackflows-v0.6", "seq": 5, "ts_ms": 1800000005000, "type": "task.accepted", "data": {"task_id": "t1", "native_task_id": "mock-01"}}
+{"v": 1, "source": "mock", "session_id": "demo-voice", "board_id": "hackflows-v0.6", "seq": 6, "ts_ms": 1800000006000, "type": "task.running", "data": {"task_id": "t1"}}
+{"v": 1, "source": "mock", "session_id": "demo-voice", "board_id": "hackflows-v0.6", "seq": 7, "ts_ms": 1800000007000, "type": "voice.interrupt", "data": {"action": "stop_speech"}}
+{"v": 1, "source": "mock", "session_id": "demo-voice", "board_id": "hackflows-v0.6", "seq": 8, "ts_ms": 1800000008000, "type": "voice.final", "data": {"text": "这里表笔放好了，读一下"}}
+{"v": 1, "source": "mock", "session_id": "demo-voice", "board_id": "hackflows-v0.6", "seq": 9, "ts_ms": 1800000009000, "type": "probe.confirmed", "data": {"ref": "TP4", "step_id": "s1", "via": "voice"}}
+{"v": 1, "source": "mock", "session_id": "demo-voice", "board_id": "hackflows-v0.6", "seq": 10, "ts_ms": 1800000010000, "type": "meter.reading", "data": {"ref": "TP4", "step_id": "s1", "value": 0.02, "unit": "V", "mode": "dc_voltage"}}
+{"v": 1, "source": "mock", "session_id": "demo-voice", "board_id": "hackflows-v0.6", "seq": 11, "ts_ms": 1800000011000, "type": "voice.final", "data": {"text": "把这次结果也告诉它"}}
+{"v": 1, "source": "mock", "session_id": "demo-voice", "board_id": "hackflows-v0.6", "seq": 12, "ts_ms": 1800000012000, "type": "task.append", "data": {"task_id": "t1", "evidence_seq": 10}}
+{"v": 1, "source": "mock", "session_id": "demo-voice", "board_id": "hackflows-v0.6", "seq": 13, "ts_ms": 1800000013000, "type": "task.succeeded", "data": {"task_id": "t1", "native_task_id": "mock-01", "summary": "复位脚电压低，建议复测并检查复位链路", "changed_files": []}}

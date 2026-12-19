@@ -1,0 +1,122 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:16px;background:#101923;color:#e2edf4;font:13px/1.55 "Microsoft YaHei",sans-serif}
+header,nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap}header{justify-content:space-between}h2{font-size:15px;margin:0 0 8px}
+strong{color:#68e5c2}section{background:#182634;border:1px solid #2c4053;border-radius:10px;padding:13px;margin:10px 0}
+button,select,label{font:inherit;padding:5px 10px;border-radius:6px;border:1px solid #426078;color:#dfebf6;background:#23394c;cursor:pointer}
+button:hover,label:hover{border-color:#6eead0}button:disabled{opacity:.42;cursor:default}.primary{background:#66e6c3;color:#072621;font-weight:600}
+small,#note{color:#a5bdcd}#note{margin-top:9px;overflow-wrap:anywhere}#answer{white-space:pre-wrap}#suspects{color:#ffc283;padding-left:18px}
+#reading{font:600 16px/2 monospace;color:#82e7ce}canvas{width:100%;border-radius:6px;cursor:crosshair;margin-top:10px}input{display:none}
+</style>
+<header><strong id="identity">读取选区…</strong><nav><button data-op="inspect">读取当前选区</button><button data-op="launch">打开工作台 ↗</button></nav></header>
+<div id="note" role="status">连接本机调试服务</div>
+<section><h2>器件分析</h2>
+<details><summary>器件列表 · 右键分析</summary><div id="parts" style="display:flex;gap:4px;flex-wrap:wrap;max-height:120px;overflow:auto;margin:8px 0"></div>
+<button id="partAI" hidden></button></details>
+<nav><button class="primary" data-op="analyze">AI 分析</button><button data-op="mark" id="mark" disabled>圈出疑点</button><button data-op="clear">清除标记</button></nav>
+<p id="answer">选中一个器件，分析时通过本机 Codex 提交该器件、相邻网络及已绑定的读数。</p><ul id="suspects"></ul>
+<small>疑点为推断。画布标记为临时提示，刷新或清除会移除此页所有指示标记。</small></section>
+<section><h2>网络电压 · DM40A</h2><div id="reading">未连接</div>
+<nav><button data-op="measure">绑定选中导线并读取</button><button data-op="stop">停止</button></nav>
+<small>请先确认表笔所在网络。软件无法验证实际接触点。只读，不切换档位。</small></section>
+<section><h2>设计与实物</h2><nav><label>选择照片<input id="file" type="file" accept="image/jpeg,image/png" capture="environment"></label>
+<button id="capture">相机拍照</button><button data-op="camera">读取相机定位帧</button><button id="reset">重新标定</button></nav>
+<p><select id="anchor" aria-label="标定器件"></select> <small id="guide">选定器件，再点照片中的对应中心，重复四次。</small></p>
+<canvas hidden></canvas><small>选择同一面、分布较远的四个器件。换图后重新标定。定位仅供目视对照。</small></section>
+<script>
+const project=__PROJECT__;
+const by=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+const say=t=>by('note').textContent=t;
+let components=[],ref,points=[],img,scopeKey,serial=0;
+function draw(){
+ if(!img)return;
+ ctx.drawImage(img,0,0,canvas.width,canvas.height);
+ function point({u,v},name,color){
+   const x=u*canvas.width,y=v*canvas.height,k=canvas.width/440;
+   ctx.lineWidth=2*k;ctx.strokeStyle=color;ctx.font='bold '+12*k+'px sans-serif';
+   ctx.beginPath();ctx.arc(x,y,7*k,0,2*Math.PI);ctx.stroke();
+   ctx.fillStyle='#0b1b2a';ctx.fillRect(x+8*k,y-16*k,ctx.measureText(name).width+8*k,18*k);
+   ctx.fillStyle=color;ctx.fillText(name,x+12*k,y-3*k);
+ }
+ points.forEach(p=>point(p,p.ref,'#77f6d9'));
+ by('guide').textContent=points.length+'/4 · 选择位号后点照片中心';
+ if(points.length===4){
+   try{
+     const map=project(points,components);
+     by('guide').textContent='已标定，读取当前选区可切换目标';
+     const c=components.find(c=>c.ref===ref);
+     if(c){const p=map(c);if([p.u,p.v].every(x=>x>=0&&x<=1))point(p,ref,'#ffc366');else say('器件在照片范围外')}
+   }catch(e){say(e.message)}
+ }
+}
+function loadImage(src,anchors=[]){
+ const n=++serial,i=new Image();
+ i.onerror=()=>say('无法读取图像');
+ i.onload=()=>{
+   if(n!==serial)return;
+   img=i;points=anchors;canvas.hidden=false;canvas.width=Math.min(1800,i.width);canvas.height=canvas.width*i.height/i.width;draw();
+ };
+ i.src=src;
+}
+by('capture').onclick=async()=>{
+ let stream;
+ const button=by('capture');button.disabled=true;
+ try{
+   if(!navigator.mediaDevices?.getUserMedia)throw Error('无相机权限');
+   stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1600}},audio:false});
+   const v=document.createElement('video');v.srcObject=stream;v.muted=true;await v.play();
+   await new Promise(r=>setTimeout(r,450));
+   const frame=document.createElement('canvas');frame.width=v.videoWidth;frame.height=v.videoHeight;
+   frame.getContext('2d').drawImage(v,0,0);loadImage(frame.toDataURL('image/jpeg',.92));
+ }catch{say('相机不可用，请使用本地照片或工作台定位帧')}
+ finally{stream?.getTracks().forEach(track=>track.stop());button.disabled=false}
+};
+by('file').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(!['image/png','image/jpeg'].includes(f.type)||f.size>16000000)return say('请选择 16 MB 以内的 PNG 或 JPEG');
+ const reader=new FileReader();reader.onload=()=>loadImage(reader.result);reader.readAsDataURL(f);
+};
+by('reset').onclick=()=>{points=[];draw()};
+canvas.onclick=e=>{
+ const b=canvas.getBoundingClientRect(),id=by('anchor').value;
+ if(!id||points.length===4)return;
+ if(points.some(p=>p.ref===id))return say('请换一个定位器件');
+ points.push({ref:id,u:(e.clientX-b.left)/b.width,v:(e.clientY-b.top)/b.height});draw();
+};
+function update(d){
+ if(d.scope){
+  const key=JSON.stringify([d.scope.project,d.scope.pcb,d.scope.version]);
+  if(scopeKey!==key){
+    scopeKey=key;serial++;img=null;points=[];canvas.hidden=true;by('mark').disabled=true;by('suspects').replaceChildren();
+    by('partAI').hidden=true;
+    by('parts').replaceChildren(...d.components.map(c=>{
+      const button=document.createElement('button');button.textContent=c.ref;
+      button.onclick=button.oncontextmenu=e=>{
+        e.preventDefault();const ai=by('partAI');ai.hidden=false;
+        ai.textContent='AI 分析 '+c.ref;ai.onclick=()=>{ai.hidden=true;eda.sys_MessageBus.publish('hf.debug.v1.command',{action:'part',ref:c.ref})};
+      };return button;
+    }));
+    by('answer').textContent='分析将通过本机 Codex 提交当前器件、相邻网络及已绑定的读数。';
+  }
+  components=d.components;ref=d.ref;
+  by('identity').textContent=(d.scope.source==='pcb'?'PCB':'原理图')+' / '+(ref||d.net||'未选中');
+  const saved=by('anchor').value;by('anchor').replaceChildren(...components.map(c=>new Option(c.ref,c.ref)));
+  if(saved&&components.some(c=>c.ref===saved))by('anchor').value=saved;
+  say('已连接 · '+components.length+' 个器件');draw();
+ }
+ if(d.analysis){
+   const a=d.analysis;by('answer').textContent=a.ref+' · '+a.summary;
+   by('mark').disabled=!a.suspects.length;
+   by('suspects').replaceChildren(...a.suspects.map(s=>{const li=document.createElement('li');li.textContent=s.ref+' · '+s.reason;return li}));
+ }
+ if(d.reading)by('reading').textContent=d.reading;
+ if('frame'in d){if(d.frame)loadImage(d.frame.image,d.frame.points);else say('暂无该工程的有效定位帧，可选本地照片')}
+ if(d.notice||d.error)say(d.error||d.notice);
+}
+try{
+ const bus=eda.sys_MessageBus;
+ bus.subscribe('hf.debug.v1.state',update);
+ document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>bus.publish('hf.debug.v1.command',b.dataset.op));
+ bus.publish('hf.debug.v1.command','ready');
+}catch{say('未获得扩展消息总线，请从嘉立创扩展菜单打开')}
+</script></html>

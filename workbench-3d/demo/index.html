@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Hackflows 主工作台 · 3D 与嘉立创适配联调示例</title>
+  <link rel="stylesheet" href="/demo/demo.css" />
+</head>
+<body>
+  <header class="wb-header">
+    <div class="wb-brand-group">
+      <div class="wb-brand"><em>Hackflows</em> 工作台联调示例</div>
+      <span class="badge mock">模拟宿主 (mock-host.mjs)</span>
+      <span class="badge mock">模拟 EDA 桥</span>
+      <span class="badge real">真实导出 3D 模型 (hackflows)</span>
+      <span id="sessionPill" class="badge">会话: mock-1</span>
+    </div>
+    <div class="wb-actions">
+      <a href="/live/" style="color:#59e4cc;align-self:center">连接嘉立创 ↗</a>
+      <button type="button" id="btnMount" class="btn btn-primary">挂载 3D</button>
+      <button type="button" id="btnUnmount" class="btn btn-danger" disabled>卸载并恢复空槽</button>
+      <button type="button" id="btnNewSession" class="btn">切换新会话</button>
+      <button type="button" id="btnToggleLog" class="btn">收起底栏</button>
+    </div>
+  </header>
+
+  <main class="wb-main">
+    <section class="model-pane" aria-label="主工作台 3D 挂载槽">
+      <div id="model-slot"></div>
+      <div id="emptySlotHint" class="empty-slot-hint">
+        当前 #model-slot 为空槽（主工作台未挂载 3D 时的原生状态，点击右上角“挂载 3D”启用）
+      </div>
+    </section>
+
+    <aside class="wb-rail" aria-label="主工作台仪表、测点与模拟控制">
+      <!-- Host-owned DM40A & Testpoint Confirmation -->
+      <section class="card">
+        <div class="card-head">
+          <h2>DM40A 仪表与测点步骤</h2>
+          <span class="badge mock">模拟读数</span>
+        </div>
+        <div id="hostReading" class="meter-reading">—</div>
+        <div class="kv-line"><span>当前宿主测点 (ref)</span><strong id="hostRef">—</strong></div>
+        <div class="kv-line"><span>步骤编号 (step_id)</span><strong id="hostStep">—</strong></div>
+        <div class="kv-line"><span>3D 当前器件</span><strong id="viewerComp">—</strong></div>
+        <div class="tp-select-row">
+          <select id="hostTpSelect" aria-label="宿主测点选择">
+            <option value="">选择测点（触发 viewer.focus）</option>
+          </select>
+        </div>
+        <div id="tpExpectBox" class="tp-expect">未选择测点。选择 TP4 可通过 host.invoke('viewer.focus') 触发 focus.changed 联动 3D。</div>
+        <button type="button" id="btnHostConfirm" class="btn btn-primary full-btn" disabled>确认表笔并读取（模拟 meter.confirm）</button>
+      </section>
+
+      <!-- Mock EDA Controls (Test Double Only; never calls port 18456) -->
+      <section class="card">
+        <div class="card-head">
+          <h2>嘉立创桥接模拟器</h2>
+          <span id="edaSimBadge" class="badge mock">未挂载</span>
+        </div>
+        <div class="kv-line"><span>桥接状态</span><strong id="edaStatusText">等待挂载</strong></div>
+        <div class="kv-line"><span>反向回执</span><strong id="edaOutcomeText">—</strong></div>
+        <div class="eda-sim-grid">
+          <button type="button" id="btnSimEdaU1" class="btn" disabled>模拟 EDA 选 U1</button>
+          <button type="button" id="btnSimEdaOffline" class="btn" disabled>切换 EDA 离线</button>
+          <button type="button" id="btnSimMismatch" class="btn" disabled>模拟版本不匹配</button>
+          <button type="button" id="btnSimLocate" class="btn" disabled>反向定位到 EDA</button>
+          <select id="edaOutcomeMode" aria-label="模拟定位回执结果" disabled>
+            <option value="selected">模拟回执：成功选中 (selected + zoomed)</option>
+            <option value="failed">模拟回执：失败 (failed)</option>
+            <option value="timeout">模拟回执：超时过期 (timeout)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Host-owned Pine CAM Status (Mock) -->
+      <section class="card">
+        <div class="card-head">
+          <h2>松果 CAM 状态</h2>
+          <span class="badge mock">模拟</span>
+        </div>
+        <div class="kv-line"><span>MCU 心跳</span><strong id="camHeartbeat">timeout</strong></div>
+        <div class="kv-line"><span>I²C 状态</span><strong id="camI2c">未知 (null)</strong></div>
+        <div class="kv-line"><span>主工作台职责</span><span>仪表 / CAM / 语音 / 记录</span></div>
+      </section>
+    </aside>
+  </main>
+
+  <section id="wbBottom" class="wb-bottom">
+    <div class="wb-bottom-head">
+      <strong>调试时间线 &amp; 宿主/EDA 事件日志（本地联调演示，非生产主工作台）</strong>
+      <span id="eventStats" style="color:#94a3b8;">事件 0 · 去重 0</span>
+    </div>
+    <div class="wb-bottom-body">
+      <div id="eventLog" class="log-box" aria-live="polite"></div>
+      <div class="voice-placeholder">
+        <div>
+          <strong>流式语音 / Agent 面板占位区（主工作台自有）</strong>
+          <div style="margin-top:3px;">本适配包不接管语音、仪表流或 Agent 派单；可输入模拟语音指令体验 <code>viewer.focus</code> 联动。</div>
+        </div>
+        <div class="voice-input-row">
+          <input id="simVoiceInput" type="text" placeholder="输入测点位号如 TP4 模拟语音聚焦…" />
+          <button type="button" id="btnSimVoice" class="btn">发送</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="/demo/demo.js"></script>
+</body>
+</html>

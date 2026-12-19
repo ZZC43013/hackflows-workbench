@@ -1,0 +1,16 @@
+﻿版本,位号,网络,X_mm,Y_mm,板面,条件,预期
+0.6,TP1,VIN,15,64,Top,正常档，USB供电，相对GND,约5V
+0.6,TP2,V,25,64,Top,正常档，USB供电，相对GND,约3.3V
+0.6,TP3,EN,35,64,Top,正常档，USB供电，相对GND,约5V
+0.6,TP4,RST,45,64,Top,正常档，USB供电，相对GND,约3.3V
+0.6,TP5,TX,55,64,Top,正常档，USB供电，相对GND,串口发送
+0.6,TP6,BRX,65,64,Top,正常档，USB供电，相对GND,同TX
+0.6,TP7,SDA,75,64,Top,正常档，USB供电，相对GND,空闲高
+0.6,TP8,SCL,85,64,Top,正常档，USB供电，相对GND,空闲高
+0.6,TP9,VS,15,57,Top,正常档，USB供电，相对GND,约3.3V
+0.6,TP10,RED,25,57,Top,正常档，USB供电，相对GND,红灯控制
+0.6,TP11,G,35,57,Top,正常档，USB供电，相对GND,0V
+0.6,TP12,G,45,57,Top,正常档，USB供电，相对GND,0V
+0.6,TP13,G,55,57,Top,正常档，USB供电，相对GND,0V
+0.6,TP14,LR0,65,57,Top,正常档，USB供电，相对GND,红灯限流后
+0.6,TP15,RX,75,57,Top,正常档，USB供电，相对GND,串口接收

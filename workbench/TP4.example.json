@@ -1,0 +1,88 @@
+{
+  "schema": "hackflows.context.v1",
+  "sid": "7c0bfba2e5c18c133bee95dd7e48533caa142301e191f8cadcc061dee946fa89",
+  "board": "d2f63e2c4805ccab8fdc25684e8e700f2856b6fbb211dd34a301f8230dcc5eb5",
+  "until": 13,
+  "ref": "TP4",
+  "point": {
+    "version": "0.6",
+    "designator": "TP4",
+    "net": "RST",
+    "x": 45,
+    "y": 64,
+    "side": "Top",
+    "condition": "正常档，USB供电，相对GND",
+    "expected": "约3.3V"
+  },
+  "nets": [
+    "RST"
+  ],
+  "related": [
+    "U1",
+    "J2",
+    "F2",
+    "R4",
+    "C7",
+    "TP4"
+  ],
+  "status": [
+    {
+      "cursor": 1,
+      "type": "serial.status",
+      "source": "mock",
+      "data": {
+        "heartbeat": "timeout"
+      }
+    }
+  ],
+  "bom": {
+    "__line": 19,
+    "No.": "18",
+    "Quantity": "15",
+    "Comment": "TP-黄色测试点",
+    "Designator": "TP1,TP2,TP3,TP4,TP5,TP6,TP7,TP8,TP9,TP10,TP11,TP12,TP13,TP14,TP15",
+    "Footprint": "TESTPOINT-TH_BD3.2",
+    "Value": "",
+    "Manufacturer Part": "TP-黄色测试点",
+    "Manufacturer": "",
+    "Supplier Part": "C9900007422",
+    "Supplier": "LCSC"
+  },
+  "events": [
+    {
+      "cursor": 11,
+      "time": 1800000011000,
+      "kind": "observation",
+      "source": "mock",
+      "ref": "TP4",
+      "data": {
+        "ref": "TP4"
+      }
+    },
+    {
+      "cursor": 12,
+      "time": 1800000012000,
+      "kind": "observation",
+      "source": "mock",
+      "ref": "TP4",
+      "data": {
+        "ref": "TP4"
+      }
+    },
+    {
+      "cursor": 13,
+      "time": 1800000013000,
+      "kind": "measurement",
+      "source": "mock",
+      "ref": "TP4",
+      "data": {
+        "ref": "TP4",
+        "mode": "dc_voltage",
+        "value": 0.02,
+        "unit": "V"
+      }
+    }
+  ],
+  "previous": null,
+  "current": null
+}

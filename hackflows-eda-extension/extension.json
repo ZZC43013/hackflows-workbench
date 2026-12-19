@@ -1,0 +1,105 @@
+{
+  "name": "hackflows-bridge",
+  "uuid": "9ea0c5e592d84d00a82e8572aa9dceaf",
+  "displayName": "Hackflows Bridge",
+  "description": "原理图与 PCB 双向联调、AI 疑点标注、实时电压和实物对照",
+  "version": "1.0.0",
+  "publisher": "Hackflows",
+  "engines": {
+    "eda": ">=4.0.0 <5.0.0"
+  },
+  "categories": "Other",
+  "keywords": [
+    "PCB"
+  ],
+  "activationEvents": {},
+  "entry": "./dist/index",
+  "headerMenus": {
+    "pcb": [
+      {
+        "id": "hfMenu",
+        "title": "Hackflows",
+        "menuItems": [
+          {
+            "id": "hfpcblaunch",
+            "title": "打开调试工作台",
+            "registerFn": "launch"
+          },
+          {
+            "id": "hfpcbdebug",
+            "title": "实物调试面板",
+            "registerFn": "debug"
+          },
+          {
+            "id": "hfpcbanalyze",
+            "title": "AI 分析选中器件",
+            "registerFn": "analyze"
+          },
+          {
+            "id": "hfpcbclearMarks",
+            "title": "清除调试标记",
+            "registerFn": "clearMarks"
+          },
+          {
+            "id": "hfStart",
+            "title": "连接工作台",
+            "registerFn": "start"
+          },
+          {
+            "id": "hfStop",
+            "title": "断开连接",
+            "registerFn": "stop"
+          },
+          {
+            "id": "hfStatus",
+            "title": "查看状态",
+            "registerFn": "status"
+          }
+        ]
+      }
+    ],
+    "sch": [
+      {
+        "id": "hfSch",
+        "title": "Hackflows",
+        "menuItems": [
+          {
+            "id": "hfschlaunch",
+            "title": "打开调试工作台",
+            "registerFn": "launch"
+          },
+          {
+            "id": "hfschdebug",
+            "title": "实物调试面板",
+            "registerFn": "debug"
+          },
+          {
+            "id": "hfschanalyze",
+            "title": "AI 分析选中器件",
+            "registerFn": "analyze"
+          },
+          {
+            "id": "hfschclearMarks",
+            "title": "清除调试标记",
+            "registerFn": "clearMarks"
+          },
+          {
+            "id": "hfStartSch",
+            "title": "连接工作台",
+            "registerFn": "start"
+          },
+          {
+            "id": "hfStopSch",
+            "title": "断开连接",
+            "registerFn": "stop"
+          },
+          {
+            "id": "hfStatusSch",
+            "title": "查看状态",
+            "registerFn": "status"
+          }
+        ]
+      }
+    ]
+  }
+}

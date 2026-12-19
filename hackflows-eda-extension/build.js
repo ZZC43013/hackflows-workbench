@@ -1,0 +1,14 @@
+const Zip=require('../viewer-prototype/node_modules/adm-zip');
+const fs=require('node:fs');
+const zip=new Zip();
+const meta=require('./extension.json');
+zip.addFile('extension.json',Buffer.from(JSON.stringify(meta,null,2)));
+const entry=fs.readFileSync(__dirname+'/index.js','utf8');
+const hook='return {activate(){},start,stop,status,syncOnce:()=>tick(generation)};';
+if(!entry.includes(hook))throw Error('Missing extension entry point');
+const bundle=entry.replace(hook,()=>`const tools=(${require('./native.cjs')})(eda,context);
+  return {...tools,start,stop,status,syncOnce:()=>tick(generation)};`);
+new (require('node:vm').Script)(bundle);
+zip.addFile('dist/index.js',Buffer.from(bundle));
+zip.addFile('debug.html',Buffer.from(fs.readFileSync(__dirname+'/debug.html','utf8').replace('__PROJECT__',()=>String(require('./project.cjs')))));
+zip.writeZip(__dirname+'/Hackflows-Bridge.eext');
