@@ -277,7 +277,7 @@ main { background: transparent !important; }
   animation: elyFloat 5.5s ease-in-out infinite;
 }
 #model-slot:empty::after {
-  content: "Elysia · Hackflows";
+  content: "探芯 · ProbeMind";
   position: absolute;
   left: 6%; bottom: calc(14% + 76px);
   font-family: var(--ely-serif);

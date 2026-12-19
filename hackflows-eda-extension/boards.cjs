@@ -9,17 +9,16 @@ function resolveBoard(boards,doc,pages,schematics){
  if(matches.length===1)return matches[0];
 }
 const probe=String(resolveBoard)+`
-const activeDoc=await eda.dmt_SelectControl.getCurrentDocumentInfo();
-const uuid=activeDoc?.parentProjectUuid;
-if(!uuid)return null;
-const p=await Promise.race([eda.dmt_Project.getProjectInfo(uuid).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),1800))]) || {uuid,name:'当前工程'};
-if(!p)return null;
 const boards=await eda.dmt_Pcb.getAllPcbsInfo();
-const doc=await eda.dmt_SelectControl.getCurrentDocumentInfo();
+const doc=await Promise.race([eda.dmt_SelectControl.getCurrentDocumentInfo().catch(()=>null),new Promise(r=>setTimeout(()=>r(null),1500))]);
+const uuid=doc?.parentProjectUuid || boards[0]?.parentProjectUuid;
+if(!uuid)return null;
+const p=await Promise.race([eda.dmt_Project.getProjectInfo(uuid).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),1800))]) || {uuid,name:boards[0]?.parentBoardName||'当前工程'};
+if(!p)return null;
 if(doc?.parentProjectUuid && doc.parentProjectUuid!==p.uuid)return null;
 const sch=doc?.documentType===1 && boards.length>1;
 const b=resolveBoard(boards,doc,sch?await eda.dmt_Schematic.getAllSchematicPagesInfo():[],sch?await eda.dmt_Schematic.getAllSchematicsInfo():[]);
-return {project:p.uuid,projectName:p.friendlyName||p.name,pcb:b?.uuid,tab:doc?.tabId,multi:boards.length>1,active:doc?.documentType===3&&doc.uuid===b?.uuid,name:(p.friendlyName||p.name)+' / '+(b?.name||'')};`;
+return {project:p.uuid,projectName:p.friendlyName||p.name,pcb:b?.uuid,tab:doc?.tabId,multi:boards.length>1,active:boards.length===1 || (doc?.documentType===3&&doc.uuid===b?.uuid),name:(p.friendlyName||p.name)+' / '+(b?.name||'')};`;
 function adapt(script){
  const begin=script.indexOf('// 1. Export Schematics');
  const end=script.indexOf('for (let i = 0; i < pcbs.length;',begin);
