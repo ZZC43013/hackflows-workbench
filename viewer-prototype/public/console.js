@@ -33,9 +33,83 @@ let latest = null;
 let samples = [];
 let kind = '';
 let selectedAt = 0;
+
+// Aligned verbatim with assistant/DM40A_使用与二次开发手册.md and dm40a_refs/dm40ble/dm40ble.py
+const METER_MODES = {
+  dc_voltage: { code: '0x30', verified: true, label: '直流电压', rawMode: 'DC Voltage', unit: 'mV', cat: 'voltage', hint: '实测已确认 · 测供电/逻辑电平（黑笔接 GND，驱动返回 mV）。' },
+  ac_voltage: { code: '0x70', verified: true, label: '交流电压', rawMode: 'AC Voltage', unit: 'mV', cat: 'voltage', hint: '实测已确认 · 测交流输入或纹波（驱动返回 mV）。' },
+  dc_current: { code: '0x39', verified: true, label: '直流电流', rawMode: 'DC Current', unit: 'mA', cat: 'current', hint: '实测已确认 · 需串联进回路并确认表笔插孔（驱动返回 mA）。' },
+  ac_current: { code: '0x79', verified: true, label: '交流电流', rawMode: 'AC Current', unit: 'mA', cat: 'current', hint: '实测已确认 · 需串联进交流回路并确认表笔插孔（驱动返回 mA）。' },
+  resistance: { code: '0x32', verified: false, label: '电阻', rawMode: 'Resistance', unit: 'Ω', cat: 'resistance', hint: '驱动推测码（待真机核对）· 请断电测阻值（驱动返回 Ω）。' },
+  continuity: { code: '0x44', verified: true, label: '通断', rawMode: 'Continuity', unit: 'Ω', cat: 'resistance', hint: '实测已确认 · 断电测跳线或短路（驱动返回 Ω）。' },
+  diode: { code: '0x04', verified: true, label: '二极管', rawMode: 'Diode', unit: 'V', cat: 'diode', hint: '实测已确认 · 断电测正向压降（驱动返回 V）。' },
+  capacitance: { code: '0x03', verified: true, label: '电容', rawMode: 'Capacitance', unit: 'nF', cat: 'signal', hint: '实测已确认 · 断电放电后测容值（驱动返回 nF）。' },
+  frequency: { code: '0x05', verified: true, label: '频率', rawMode: 'Frequency', unit: 'Hz', cat: 'signal', hint: '实测已确认 · 测晶振或 PWM 频率（驱动返回 Hz）。' },
+  temperature: { code: '0x45', verified: true, label: '温度', rawMode: 'Temperature', unit: '°C', cat: 'temp', hint: '实测已确认 · 需热电偶探头（驱动返回 °C）。' },
+};
+
+function resolveModeKey(modeText = '') {
+  const t = String(modeText).toLowerCase();
+  if (!t) return '';
+  if (t.includes('通断') || t.includes('cont') || t.includes('beep')) return 'continuity';
+  if (t.includes('二极') || t.includes('diode')) return 'diode';
+  if (t.includes('电容') || t.includes('cap')) return 'capacitance';
+  if (t.includes('频率') || t.includes('freq')) return 'frequency';
+  if (t.includes('温度') || t.includes('temp')) return 'temperature';
+  if (t.includes('电阻') || t.includes('res') || t.includes('ohm')) return 'resistance';
+  if (t.includes('交流电') || t.includes('ac current') || t.includes('aca')) return 'ac_current';
+  if (t.includes('直流电') || t.includes('dc current') || t.includes('dca')) return 'dc_current';
+  if (t.includes('交流') || t.includes('ac volt') || t.includes('acv')) return 'ac_voltage';
+  if (t.includes('直流') || t.includes('dc volt') || t.includes('dcv') || t.includes('volt')) return 'dc_voltage';
+  return '';
+}
+
+function setActiveModeVisual(modeKey) {
+  const card = document.querySelector('.meter-card');
+  const info = METER_MODES[modeKey];
+  if (card) {
+    if (info) card.dataset.modeCat = info.cat;
+    else delete card.dataset.modeCat;
+  }
+  document.querySelectorAll('#modeGrid .mode-pill').forEach((btn) => {
+    const active = btn.dataset.modeKey === modeKey;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  const hint = el('modeHint');
+  if (hint) {
+    hint.textContent = info ? `${info.label}（${info.unit}）` : '';
+  }
+}
 let historyCount = 0;
 let activeDrawerTab = 'component';
 let viewerBoundWindow = null;
+let meterRecords = [];
+
+function getStorageKey() {
+  const st = sync.getState();
+  const proj = st.projectId || st.projectName || 'hackflows';
+  return `hackflows.meterRecords.v1:${proj}`;
+}
+
+function loadMeterRecords() {
+  try {
+    const raw = localStorage.getItem(getStorageKey());
+    const parsed = raw ? JSON.parse(raw) : [];
+    meterRecords = Array.isArray(parsed) ? parsed.slice(0, 200) : [];
+  } catch {
+    meterRecords = [];
+  }
+  historyCount = meterRecords.length;
+  renderHistory();
+  updateBadges();
+}
+
+function persistMeterRecords() {
+  try {
+    localStorage.setItem(getStorageKey(), JSON.stringify(meterRecords.slice(0, 200)));
+  } catch {}
+}
 
 function getViewerBridge() {
   try {
@@ -45,22 +119,58 @@ function getViewerBridge() {
   }
 }
 
+function getActiveMeasureTarget() {
+  const st = sync.getState();
+  const pair = getViewerBridge()?.getProbePair?.() || null;
+  if (pair?.red && pair?.black) {
+    return {
+      target: pair.red,
+      redTip: pair.red,
+      blackTip: pair.black,
+      label: `红 ${pair.red} / 黑 ${pair.black}`,
+    };
+  }
+  if (st.meterTarget) {
+    return { target: st.meterTarget, redTip: st.meterTarget, blackTip: '', label: st.meterTarget };
+  }
+  if (st.designator) {
+    return { target: st.designator, redTip: st.designator, blackTip: '', label: st.designator };
+  }
+  return { target: '', redTip: '', blackTip: '', label: '未选测点 / 表笔' };
+}
+
+function updateMeterTargetLine() {
+  const line = el('meterTargetLine');
+  if (!line) return;
+  const info = getActiveMeasureTarget();
+  line.textContent = `记录归属：${info.label}`;
+}
+
+function hasFreshReading() {
+  return Boolean(latest && Number.isFinite(latest.timestamp) && Date.now() - latest.timestamp * 1000 <= 5000);
+}
+
 function canSaveCurrentReading() {
   const targetId = sync.getState().meterTarget;
-  return Boolean(
-    targetId &&
-    latest &&
-    latest.timestamp * 1000 > selectedAt &&
-    Date.now() - latest.timestamp * 1000 <= 5000,
-  );
+  return Boolean(targetId && hasFreshReading() && latest.timestamp * 1000 > selectedAt);
+}
+
+function canSaveAnyReading() {
+  return hasFreshReading();
 }
 
 function updateSaveButtons() {
+  updateMeterTargetLine();
   const canSave = canSaveCurrentReading();
   const saveBtn = el('save');
   if (saveBtn) {
     saveBtn.disabled = !canSave;
     saveBtn.textContent = source ? '确认表笔位置并记录实测' : '确认记录当前模拟读数';
+  }
+  const meterSaveBtn = el('meterSave');
+  if (meterSaveBtn) {
+    meterSaveBtn.disabled = !canSaveAnyReading();
+    meterSaveBtn.textContent = source ? '记录实测' : '记录读数';
   }
   const inlineBtn = inspectorHost?.querySelector('[data-action="inline-confirm-tp"]');
   if (inlineBtn) {
@@ -92,6 +202,7 @@ function updateTargetBox() {
 }
 
 function updateBadges() {
+  updateMeterTargetLine();
   const st = sync.getState();
   const compBadge = el('badgeComponent');
   if (compBadge) {
@@ -193,10 +304,33 @@ let camIoCapabilities = null;
 
 function setCamIoButtons() {
   const gpio = camIoCapabilities?.gpio?.find((item) => item.pin === 'A6');
+  const uartProfile = el('camIoUartProfile')?.value;
+  const uart = camIoCapabilities?.uart?.profiles?.[uartProfile];
+  const spiProfile = el('camIoSpiProfile')?.value;
+  const spi = camIoCapabilities?.spi?.profiles?.[spiProfile];
+  const pwmProfile = el('camIoPwmProfile')?.value;
+  const pwm = camIoCapabilities?.pwm?.profiles?.[pwmProfile];
   const canWrite = camIoOnline && Boolean(gpio?.write_allowed) && !camIoBusy;
   el('camIoRefresh').disabled = camIoBusy;
   el('camIoSet0').disabled = !canWrite;
   el('camIoSet1').disabled = !canWrite;
+  el('camIoUartRead').disabled = camIoBusy || !camIoOnline || !uart?.control_enabled;
+  el('camIoUartWrite').disabled = camIoBusy || !camIoOnline || !uart?.control_enabled || !uart?.tx_allowed;
+  el('camIoSpiTransfer').disabled = camIoBusy || !camIoOnline || !spi?.control_enabled;
+  el('camIoPwmSet').disabled = camIoBusy || !camIoOnline || !pwm?.control_enabled;
+}
+
+function setCamIoProfileOptions(id, profiles) {
+  const select = el(id);
+  if (!select) return;
+  const current = select.value;
+  select.replaceChildren(new Option('选择已启用 profile', ''));
+  for (const [name, profile] of Object.entries(profiles || {})) {
+    const option = new Option(`${name} · ${profile.device || profile.pin || 'profile'}`, name);
+    option.disabled = !profile.control_enabled;
+    select.add(option);
+  }
+  if ([...select.options].some((option) => option.value === current && !option.disabled)) select.value = current;
 }
 
 function formatCamIoTime(tsMs) {
@@ -233,6 +367,12 @@ function clearCamIoLiveState(message) {
   put('camIoSpiDevices', '设备节点：未获取');
   put('camIoMeta', '未取得当前设备的实时能力数据。');
   put('camIoReceipt', '当前没有可确认的 A6 电平回读。');
+  setCamIoProfileOptions('camIoUartProfile', {});
+  setCamIoProfileOptions('camIoSpiProfile', {});
+  setCamIoProfileOptions('camIoPwmProfile', {});
+  put('camIoPwmNotice', 'PWM API 和 pin/channel 映射尚未在当前 MaixPy 固件验证，控制禁用。');
+  put('camIoUartLog', '未读取串口数据。');
+  put('camIoSpiLog', '未进行 SPI 传输。');
   el('camIoReceipt').classList.remove('live');
   put('camIoError', message);
   setCamIoButtons();
@@ -268,6 +408,12 @@ async function refreshCamIo() {
     put('camIoUartNotice', `UART4：${uart4} 由 ${reserved.owner || '设备系统'} 占用；外设连接未确认，控制未启用。`);
     put('camIoI2cBuses', `总线：${Array.isArray(i2c.buses) ? i2c.buses.join('、') : '不可用'}；未扫描设备`);
     put('camIoSpiDevices', `设备节点：${Array.isArray(spi.devices) && spi.devices.length ? spi.devices.join('、') : '未发现'}`);
+    setCamIoProfileOptions('camIoUartProfile', uart.profiles);
+    setCamIoProfileOptions('camIoSpiProfile', spi.profiles);
+    setCamIoProfileOptions('camIoPwmProfile', capabilities.pwm?.profiles);
+    put('camIoPwmNotice', capabilities.pwm?.control_enabled
+      ? '仅允许 profile 中声明的 PWM pin/channel，设置后必须核对设备回执。'
+      : (capabilities.pwm?.reason || 'PWM 控制未启用。'));
     put('camIoMeta', `source: ${capabilityReply.source || 'unknown'} · seq: ${capabilityReply.seq ?? '—'} · ${formatCamIoTime(capabilityReply.ts_ms)}`);
     put('camIoError', '');
   } catch (error) {
@@ -307,6 +453,93 @@ async function setCamIoA6(level) {
     setCamIoButtons();
   }
 }
+
+async function setCamIoPwm() {
+  const profile = el('camIoPwmProfile').value;
+  const frequency = Number(el('camIoPwmFreq').value);
+  const duty = Number(el('camIoPwmDuty').value);
+  if (!profile || !Number.isInteger(frequency) || frequency < 1 || !Number.isInteger(duty) || duty < 0 || duty > 100) return;
+  camIoBusy = true;
+  setCamIoButtons();
+  try {
+    await fetchCamIo(`/api/cam-io/pwm/${encodeURIComponent(profile)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ frequency_hz: frequency, duty_percent: duty }),
+    });
+  } catch (error) {
+    put('camIoPwmNotice', error.message || 'PWM 操作失败。');
+  } finally {
+    camIoBusy = false;
+    setCamIoButtons();
+  }
+}
+
+async function readCamIoUart() {
+  const profile = el('camIoUartProfile').value;
+  if (!profile) return;
+  camIoBusy = true;
+  setCamIoButtons();
+  try {
+    const reply = await fetchCamIo(`/api/cam-io/uart/${encodeURIComponent(profile)}/read?max_bytes=4096&timeout_ms=100`);
+    const data = reply.data || {};
+    put('camIoUartLog', `${formatCamIoTime(reply.ts_ms)} · ${data.port || profile} · ${data.bytes_read || 0} bytes\nhex: ${data.hex || ''}\nbase64: ${data.base64 || ''}\nsource: ${reply.source || 'unknown'} · seq: ${reply.seq ?? '—'} · request_id: ${reply.request_id || '—'}`);
+  } catch (error) {
+    put('camIoUartLog', error.message || 'UART 读取失败。');
+  } finally {
+    camIoBusy = false;
+    setCamIoButtons();
+  }
+}
+
+async function writeCamIoUart() {
+  const profile = el('camIoUartProfile').value;
+  const hex = el('camIoUartHex').value.trim();
+  if (!profile || !hex) return;
+  camIoBusy = true;
+  setCamIoButtons();
+  try {
+    const reply = await fetchCamIo(`/api/cam-io/uart/${encodeURIComponent(profile)}/write`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hex }),
+    });
+    put('camIoUartLog', `已发送 ${reply.data?.bytes_written ?? 0} bytes\nhex: ${reply.data?.hex || ''}\nsource: ${reply.source || 'unknown'} · seq: ${reply.seq ?? '—'} · request_id: ${reply.request_id || '—'}`);
+  } catch (error) {
+    put('camIoUartLog', error.message || 'UART 发送失败。');
+  } finally {
+    camIoBusy = false;
+    setCamIoButtons();
+  }
+}
+
+async function transferCamIoSpi() {
+  const profile = el('camIoSpiProfile').value;
+  const hex = el('camIoSpiHex').value.trim();
+  const mode = Number(el('camIoSpiMode').value);
+  const speed = Number(el('camIoSpiSpeed').value);
+  if (!profile || !hex || !Number.isInteger(mode) || mode < 0 || mode > 3 || !Number.isInteger(speed) || speed < 1) return;
+  camIoBusy = true;
+  setCamIoButtons();
+  try {
+    const reply = await fetchCamIo(`/api/cam-io/spi/${encodeURIComponent(profile)}/transfer`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hex, mode, speed_hz: speed }),
+    });
+    const data = reply.data || {};
+    put('camIoSpiLog', `tx: ${data.tx_hex || hex}\nrx: ${data.rx_hex || ''}\nmode: ${data.mode ?? mode} · speed: ${data.speed_hz ?? speed}\nsource: ${reply.source || 'unknown'} · seq: ${reply.seq ?? '—'} · request_id: ${reply.request_id || '—'}`);
+  } catch (error) {
+    put('camIoSpiLog', error.message || 'SPI 传输失败。');
+  } finally {
+    camIoBusy = false;
+    setCamIoButtons();
+  }
+}
+
+el('camIoUartProfile').addEventListener('change', setCamIoButtons);
+el('camIoSpiProfile').addEventListener('change', setCamIoButtons);
+el('camIoPwmProfile').addEventListener('change', setCamIoButtons);
+el('camIoUartRead').addEventListener('click', readCamIoUart);
+el('camIoUartWrite').addEventListener('click', writeCamIoUart);
+el('camIoSpiTransfer').addEventListener('click', transferCamIoSpi);
+el('camIoPwmSet').addEventListener('click', setCamIoPwm);
 
 el('camIoRefresh').addEventListener('click', refreshCamIo);
 el('camIoSet0').addEventListener('click', () => setCamIoA6(0));
@@ -430,13 +663,15 @@ let camLocalPlayer = false;
 
 window.addEventListener('message', (event) => {
   if (event.origin !== window.location.origin || event.data?.type !== 'hackflows:cam-status') return;
-  put('camBadge', event.data.live ? '实时画面' : event.data.failed ? '连接失败' : '连接中');
+  if (!camLocalPlayer || event.source !== camFrame.contentWindow || event.data.generation !== String(camGeneration)) return;
+  if (!event.data.failed) put('camError', '');
+  put('camBadge', event.data.retrying ? '等待重连' : event.data.live ? '实时画面' : event.data.failed ? '连接失败' : '连接中');
   put('camStatus', event.data.message || '等待设备视频帧…');
   if (event.data.failed) put('camError', event.data.message || 'WebRTC 视频连接失败。');
 });
 
 try {
-  camUrl.value = localStorage.getItem('hackflows.cam.url') || '';
+  camUrl.value = localStorage.getItem('hackflows.cam.url') || 'http://10.174.103.1:8000/';
 } catch {}
 
 function stopCam(message = '未连接') {
@@ -460,7 +695,8 @@ function connectCam() {
   const raw = camUrl.value.trim();
   let url;
   try {
-    url = new URL(raw);
+    url = new URL(/^(?:\d{1,3}\.){3}\d{1,3}$/.test(raw) ? `http://${raw}:8000/` : raw);
+    if (url.hostname === '0.0.0.0') throw new Error('0.0.0.0 是监听地址，请填写设备 USB 或 Wi-Fi IP。');
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
       throw new Error('只支持不含账号密码的 HTTP(S) 地址。');
     }
@@ -506,6 +742,7 @@ function connectCam() {
   if (camLocalPlayer) {
     const playerUrl = new URL('/cam-player.html', window.location.origin);
     playerUrl.searchParams.set('host', url.hostname);
+    playerUrl.searchParams.set('generation', String(generation));
     put('camStatus', '播放器已载入，正在建立设备 WebRTC 连接…');
     camFrame.src = playerUrl.href;
   } else {
@@ -535,6 +772,7 @@ function resetMeterDisplay() {
     put(k, v);
   }
   el('trace')?.setAttribute('points', '');
+  setActiveModeVisual('');
   updateSaveButtons();
 }
 
@@ -549,18 +787,31 @@ function stopMeter(reason) {
   put('tag', '未连接');
   el('tag')?.classList.remove('live');
   put('live', '连接仪表');
-  put('demo', '模拟读数');
   put('message', reason || '已停止采样。');
   renderConsoleInspector();
 }
 
 function handleSample(d) {
-  window.dispatchEvent(new CustomEvent('hf-meter',{detail:{kind:'sample',source:source?'live':'mock',data:d}}))
-  if (!d.ok || !Number.isFinite(d.value) || !Number.isFinite(d.timestamp)) {
-    return stopMeter(d.error || '无有效读数');
+  if (d && d.event === 'command') return;
+  if (d && d.status === 'scanning') {
+    clearTimeout(timeout);
+    resetMeterDisplay();
+    put('tag', '扫描中');
+    el('tag')?.classList.remove('live');
+    put('live', '断开连接');
+    put('message', d.message || '正在自动扫描 DM40A…');
+    return;
   }
-  if (source && Math.abs(Date.now() - d.timestamp * 1000) > 5000) {
-    return stopMeter('仪表数据已过期。');
+  if (source) {
+    window.dispatchEvent(new CustomEvent('hf-meter',{detail:{kind:'sample',source:'live',data:d}}))
+  }
+  if (!d.ok || !Number.isFinite(d.value) || !Number.isFinite(d.timestamp)) {
+    put('message', d.error || '等待有效读数…');
+    return;
+  }
+  if (source && Math.abs(Date.now() - d.timestamp * 1000) > 8000) {
+    put('message', '等待新读数…');
+    return;
   }
   const k = `${d.mode} ${d.unit}`;
   if (k !== kind) {
@@ -576,7 +827,13 @@ function handleSample(d) {
   el('tag')?.classList.toggle('live', Boolean(source));
   put('reading', String(d.value));
   put('unit', d.unit);
-  put('mode', d.mode);
+  const resolvedMode = resolveModeKey(d.mode);
+  const modeInfo = resolvedMode ? METER_MODES[resolvedMode] : null;
+  const siHint = Number.isFinite(d.si_value) && d.unit === 'mV'
+    ? ` · ≈ ${d.si_value.toFixed(3)} V`
+    : '';
+  put('mode', (modeInfo ? modeInfo.label : d.mode) + siHint);
+  if (resolvedMode) setActiveModeVisual(resolvedMode);
   put('time', new Date(d.timestamp * 1000).toLocaleTimeString('zh-CN', { hour12: false }));
   put('low', `最低 ${lo}`);
   put('high', `最高 ${hi}`);
@@ -596,73 +853,350 @@ function handleSample(d) {
   }
 
   if (source) {
-    put('message', '只读采样中，请确认表笔位置后再手动记录。');
+    const devLabel = d.address ? `${d.device || 'DM40A'} (${d.address})` : 'DM40A';
+    put('message', `${devLabel} 只读采样中，确认表笔位置后手动记录。`);
     clearTimeout(timeout);
-    timeout = setTimeout(() => stopMeter('数据超时，请重新连接。'), 5000);
+    put('live', '立即重连');
+    timeout = setTimeout(() => {
+      put('tag', '等待读数');
+      el('tag')?.classList.remove('live');
+      put('message', '读数稍慢，保持连接等待中…');
+    }, 8000);
   }
 }
 
-function saveConfirmedRecord() {
-  const targetId = sync.getState().meterTarget;
-  if(!canSaveCurrentReading())return;
-  if (!targetId || !latest || Date.now() - latest.timestamp * 1000 > 5000) return;
+function renderHistory() {
+  const list = el('history');
+  if (!list) return;
+  list.innerHTML = '';
+  const has = meterRecords.length > 0;
+  el('historyEmpty')?.classList.toggle('hidden', has);
+  if (el('historyExport')) el('historyExport').disabled = !has;
+  if (el('historyClear')) el('historyClear').disabled = !has;
 
-  const row = document.createElement('li');
-  const left = document.createElement('div');
+  for (const rec of meterRecords) {
+    const row = document.createElement('li');
+    row.title = '点击在 3D 视图定位该记录';
+
+    const top = document.createElement('div');
+    top.className = 'hist-top';
+
+    const left = document.createElement('div');
+    left.className = 'hist-left';
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = `${rec.timeText}  ${rec.target || '未指定测点'}`;
+    const kindTag = document.createElement('span');
+    kindTag.className = `hist-tag ${rec.source === 'live' ? 'live' : 'sim'}`;
+    kindTag.textContent = rec.source === 'live' ? '实测' : '模拟';
+    left.append(labelSpan, kindTag);
+
+    const right = document.createElement('div');
+    right.className = 'hist-right';
+    const valSpan = document.createElement('span');
+    valSpan.className = 'hist-val';
+    valSpan.textContent = `${rec.value} ${rec.unit}`;
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'hist-del';
+    delBtn.textContent = '×';
+    delBtn.title = '删除这条记录';
+    delBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      meterRecords = meterRecords.filter((x) => x.id !== rec.id);
+      historyCount = meterRecords.length;
+      persistMeterRecords();
+      renderHistory();
+      updateBadges();
+    });
+    right.append(valSpan, delBtn);
+
+    top.append(left, right);
+    row.append(top);
+
+    const metaParts = [];
+    if (rec.mode) metaParts.push(rec.mode);
+    if (rec.redTip && rec.blackTip) metaParts.push(`红 ${rec.redTip} / 黑 ${rec.blackTip}`);
+    if (rec.note) metaParts.push(`备注：${rec.note}`);
+    if (metaParts.length) {
+      const meta = document.createElement('div');
+      meta.className = 'hist-meta';
+      meta.textContent = metaParts.join(' · ');
+      row.append(meta);
+    }
+
+    if (rec.thumbUrl) {
+      const link = document.createElement('a');
+      link.href = rec.thumbUrl;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.addEventListener('click', (e) => e.stopPropagation());
+      const img = document.createElement('img');
+      img.src = rec.thumbUrl;
+      img.alt = '实测抓拍';
+      img.style.cssText = 'max-width:120px;max-height:72px;border-radius:4px;border:1px solid #334d64;margin-top:4px;display:block';
+      link.append(img);
+      row.append(link);
+    }
+
+    row.addEventListener('click', () => {
+      const bridge = getViewerBridge();
+      if (!bridge) return;
+      setViewTab('3d');
+      if (rec.redTip && rec.blackTip && bridge.setProbePoints) {
+        const redSel = el('redTip');
+        const blackSel = el('blackTip');
+        if (redSel && blackSel) {
+          redSel.value = rec.redTip;
+          blackSel.value = rec.blackTip;
+          redSel.onchange?.();
+        } else {
+          bridge.setProbePoints(rec.redTip, rec.blackTip);
+        }
+        bridge.presentProbes?.();
+      } else if (rec.target && rec.target !== '未指定测点') {
+        const comp = String(rec.target).split('.')[0];
+        const pad = String(rec.target).includes('.') ? String(rec.target).split('.')[1] : null;
+        bridge.selectComponent?.(comp, { focus: true, selectedPad: pad, source: 'history' });
+      }
+    });
+
+    list.append(row);
+  }
+}
+
+function saveConfirmedRecord({ allowAnyTarget = false, note: noteOverride = null } = {}) {
+  if (!hasFreshReading()) return null;
+  if (!allowAnyTarget && !canSaveCurrentReading()) return null;
+
+  const info = getActiveMeasureTarget();
+  const targetId = info.target || '未指定测点';
+  const noteInput = el('meterNote');
+  const note = typeof noteOverride === 'string' ? noteOverride.trim() : (noteInput ? noteInput.value.trim() : '');
   const timeText = el('time').textContent || new Date().toLocaleTimeString('zh-CN', { hour12: false });
-  const labelSpan = document.createElement('span');
-  labelSpan.textContent = `${timeText}  ${targetId}`;
-  const kindTag = document.createElement('span');
-  kindTag.className = `hist-tag ${source ? 'live' : 'sim'}`;
-  kindTag.textContent = source ? '实测' : '模拟';
-  left.append(labelSpan, kindTag);
+  const isLive = Boolean(source);
 
-  const valSpan = document.createElement('span');
-  valSpan.className = 'hist-val';
-  valSpan.textContent = `${latest.value} ${latest.unit}`;
+  const snap = window.__hackflowsCamera?.snapshot?.({ maxWidth: 960, quality: 0.82 }) || null;
+  const thumb = snap ? (window.__hackflowsCamera?.snapshot?.({ maxWidth: 280, quality: 0.6 })?.dataUrl || '') : '';
+  const rec = {
+    id: crypto.randomUUID(),
+    timestamp: latest.timestamp * 1000,
+    timeText,
+    target: targetId,
+    redTip: info.redTip,
+    blackTip: info.blackTip,
+    value: latest.value,
+    unit: latest.unit,
+    mode: latest.mode || '',
+    source: isLive ? 'live' : 'mock',
+    note,
+    ...(thumb ? { thumbUrl: thumb } : {}),
+  };
 
-  row.append(left, valSpan);
-  el('history').prepend(row);
-  el('historyEmpty')?.classList.add('hidden');
+  meterRecords.unshift(rec);
+  if (meterRecords.length > 200) meterRecords.length = 200;
+  historyCount = meterRecords.length;
+  persistMeterRecords();
+  renderHistory();
+  if (noteInput) noteInput.value = '';
 
-  window.dispatchEvent(new CustomEvent('hf-meter',{detail:{kind:'measurement',source:source?'live':'mock',ref:targetId,
-    selectedAt,confirmedAt:Date.now(),data:latest}}))
-  historyCount += 1;
+  window.dispatchEvent(new CustomEvent('hf-meter', {
+    detail: {
+      kind: 'measurement',
+      source: rec.source,
+      ref: targetId,
+      selectedAt,
+      confirmedAt: Date.now(),
+      data: {
+        ...latest,
+        redTip: rec.redTip,
+        blackTip: rec.blackTip,
+        note: rec.note,
+        ...(snap?.dataUrl ? { snapshot: snap.dataUrl } : {}),
+      },
+    },
+  }));
+
+  window.__hackflowsHud?.show({
+    badge: isLive ? '已记录实测' : '已记录模拟',
+    step: info.label,
+    title: `${rec.value} ${rec.unit} · ${targetId}`,
+    detail: [rec.mode, note ? `备注：${note}` : ''].filter(Boolean).join(' · '),
+    tone: 'done',
+    autoHideMs: 2600,
+  });
+
   selectedAt = Date.now();
   updateBadges();
   updateSaveButtons();
+  return rec;
+}
+
+function exportHistoryCsv() {
+  if (!meterRecords.length) return;
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const header = ['时间', '目标', '来源', '档位', '数值', '单位', '红笔', '黑笔', '备注'];
+  const rows = meterRecords.map((r) => [
+    r.timeText,
+    r.target,
+    r.source === 'live' ? '实测' : '模拟',
+    r.mode,
+    r.value,
+    r.unit,
+    r.redTip,
+    r.blackTip,
+    r.note,
+  ]);
+  const csv = '\uFEFF' + [header, ...rows].map((line) => line.map(esc).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `hackflows-meter-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+let meterAutoEnabled = true;
+let meterRetryTimer = null;
+
+function scheduleMeterRetry(reason) {
+  stopMeter(reason);
+  if (!meterAutoEnabled) return;
+  clearTimeout(meterRetryTimer);
+  put('tag', '重连中');
+  put('live', '断开连接');
+  meterRetryTimer = setTimeout(() => {
+    meterRetryTimer = null;
+    if (meterAutoEnabled && !source) connectMeter({ auto: true });
+  }, 1000);
+}
+
+function connectMeter({ auto = false } = {}) {
+  clearTimeout(meterRetryTimer);
+  meterRetryTimer = null;
+  if (source) return;
+  stopMeter(auto ? '正在自动扫描 DM40A…' : '正在连接本机 DM40A 服务…');
+  put('live', '立即重连');
+  put('tag', '扫描中');
+  source = new EventSource('http://127.0.0.1:8766/stream');
+  timeout = null;
+  source.onmessage = (e) => handleSample(JSON.parse(e.data));
+  source.onerror = () => scheduleMeterRetry('连接中断，1 秒后自动重连…');
 }
 
 el('live').addEventListener('click', () => {
-  if (source) return stopMeter();
-  stopMeter('正在连接本机 DM40A 服务…');
-  put('live', '断开连接');
-  put('tag', '连接中');
-  source = new EventSource('http://127.0.0.1:8766/stream');
-  timeout = setTimeout(() => stopMeter('连接超时，请检查仪表。'), 22000);
-  source.onmessage = (e) => handleSample(JSON.parse(e.data));
-  source.onerror = () => stopMeter('未连接。请检查仪表和本机服务 python -m assistant.meter_stream');
+  meterAutoEnabled = true;
+  clearTimeout(meterRetryTimer);
+  meterRetryTimer = null;
+  stopMeter('正在重新连接 DM40A…');
+  connectMeter({ auto: false });
 });
 
-el('demo').addEventListener('click', () => {
-  if (timer) return stopMeter();
-  stopMeter('模拟 3.3 V 信号，仅用于演示，与实际测点无关。');
-  put('demo', '停止模拟');
-  let i = 0;
-  function tick() {
-    handleSample({
-      ok: true,
-      value: +(3.3 + 0.004 * Math.sin(i++ * 0.43) + 0.002 * Math.cos(i * 1.6)).toFixed(3),
-      unit: 'V',
-      mode: '直流电压',
-      timestamp: Date.now() / 1000,
-    });
+let meterCmdBusy = false;
+let meterHoldOn = false;
+let meterRelOn = false;
+
+function syncMeterCtrlButtons() {
+  const holdBtn = el('btnHold');
+  const relBtn = el('btnRel');
+  if (holdBtn) {
+    holdBtn.classList.toggle('btn-accent', meterHoldOn);
+    holdBtn.textContent = meterHoldOn ? 'HOLD · 开' : 'HOLD';
   }
-  tick();
-  timer = setInterval(tick, 420);
+  if (relBtn) {
+    relBtn.classList.toggle('btn-accent', meterRelOn);
+    relBtn.textContent = meterRelOn ? 'REL · 开' : 'REL';
+  }
+}
+
+async function sendMeterCommand(payload, label) {
+  const hint = el('modeHint');
+  if (!source) {
+    if (hint) hint.textContent = `未连接仪表，无法下发「${label}」`;
+    return { ok: false };
+  }
+  if (meterCmdBusy) return { ok: false };
+  meterCmdBusy = true;
+  if (hint) hint.textContent = `正在向 DM40A 发送「${label}」…`;
+  try {
+    const res = await fetch('http://127.0.0.1:8766/command', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+    if (!res.ok || !data.ok) {
+      if (hint) hint.textContent = `「${label}」失败：${data.error || `HTTP ${res.status}`}`;
+      return data;
+    }
+    if (hint) hint.textContent = data.summary || `已发送「${label}」`;
+    window.dispatchEvent(new CustomEvent('hf-meter', { detail: { kind: 'command', source: 'live', data } }));
+    return data;
+  } catch (err) {
+    if (hint) hint.textContent = `指令发送失败：${err.message || err}`;
+    return { ok: false, error: String(err) };
+  } finally {
+    meterCmdBusy = false;
+  }
+}
+
+document.querySelectorAll('#modeGrid .mode-pill').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const modeKey = btn.dataset.modeKey;
+    const m = METER_MODES[modeKey];
+    const hint = el('modeHint');
+    if (!m) return;
+    if (!source) {
+      if (hint) hint.textContent = `${m.label}（${m.unit}）· 连接仪表后可下发切换指令`;
+      return;
+    }
+    sendMeterCommand({ action: 'set_mode', mode: modeKey }, m.label);
+  });
 });
 
-el('save').addEventListener('click', saveConfirmedRecord);
+el('btnHold')?.addEventListener('click', async () => {
+  const next = !meterHoldOn;
+  const res = await sendMeterCommand({ action: 'hold', enabled: next }, `HOLD ${next ? '开启' : '关闭'}`);
+  if (res.ok) {
+    meterHoldOn = next;
+    syncMeterCtrlButtons();
+  }
+});
+
+el('btnRel')?.addEventListener('click', async () => {
+  const next = !meterRelOn;
+  const res = await sendMeterCommand({ action: 'rel', enabled: next }, `REL ${next ? '开启' : '关闭'}`);
+  if (res.ok) {
+    meterRelOn = next;
+    syncMeterCtrlButtons();
+  }
+});
+
+el('btnReset')?.addEventListener('click', async () => {
+  const res = await sendMeterCommand({ action: 'reset' }, '复位 REL/HOLD');
+  if (res.ok) {
+    meterHoldOn = false;
+    meterRelOn = false;
+    syncMeterCtrlButtons();
+  }
+});
+
+el('save').addEventListener('click', () => saveConfirmedRecord({ allowAnyTarget: false }));
+el('meterSave')?.addEventListener('click', () => saveConfirmedRecord({ allowAnyTarget: true }));
+el('meterNote')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && canSaveAnyReading()) saveConfirmedRecord({ allowAnyTarget: true });
+});
+el('historyExport')?.addEventListener('click', exportHistoryCsv);
+el('historyClear')?.addEventListener('click', () => {
+  if (!meterRecords.length || !window.confirm('确定清空当前工程的本地测量记录吗？')) return;
+  meterRecords = [];
+  historyCount = 0;
+  persistMeterRecords();
+  renderHistory();
+  updateBadges();
+});
+loadMeterRecords();
+connectMeter({ auto: true });
+window.addEventListener('hf-board', () => loadMeterRecords());
 
 window.addEventListener('pagehide', () => {
   stopMeter();
@@ -681,4 +1215,5 @@ window.__hackflowsConsole = {
   }),
   setDrawerTab,
   setViewTab,
+  saveMeasurement: (opts = {}) => saveConfirmedRecord({ allowAnyTarget: true, ...opts }),
 };

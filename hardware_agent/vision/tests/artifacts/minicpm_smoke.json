@@ -1,0 +1,108 @@
+[
+  {
+    "label": "description",
+    "status": 200,
+    "elapsed": 1.3020493984222412,
+    "data": {
+      "id": "chatcmpl-req_705d835915c2456db7b304bcecec63ca",
+      "object": "chat.completion",
+      "created": 1797650187,
+      "model": "MiniCPM-V-4.7-1B",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "这张图片展示了一块绿色电路板，上面有芯片、电容、指示灯等电子元件。中间有一个类似燃烧物的图形，暗示可能有过热或异常。没有明显的烧毁，但中心元件周围有夸张的“烧焦”视觉效果，可能是示意高温或故障。",
+            "refusal": null,
+            "annotations": null,
+            "audio": null,
+            "function_call": null,
+            "reasoning": null
+          },
+          "logprobs": null,
+          "finish_reason": "stop",
+          "stop_reason": null,
+          "token_ids": null,
+          "routed_experts": null
+        }
+      ],
+      "service_tier": null,
+      "system_fingerprint": "vllm-0.25.1-90b7c374",
+      "usage": {
+        "prompt_tokens": 1302,
+        "total_tokens": 1357,
+        "completion_tokens": 55,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 1152,
+          "multimodal_tokens": {
+            "image": 1274
+          }
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "prompt_logprobs": null,
+      "prompt_token_ids": null,
+      "prompt_text": null,
+      "kv_transfer_params": null,
+      "ec_transfer_params": null,
+      "metrics": null
+    }
+  },
+  {
+    "label": "structured-json",
+    "status": 200,
+    "elapsed": 1.6188342571258545,
+    "data": {
+      "id": "chatcmpl-req_9e93bb55a96c410892281426904a93c4",
+      "object": "chat.completion",
+      "created": 1797650189,
+      "model": "MiniCPM-V-4.7-1B",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "```json\n{\"type\": \"analysis\", \"summary\": \"绿色电路板疑似有部件损坏，电线连接处疑似接触异常。\", \"observations\": [\"白色锯齿状元件旁有明显烧焦痕迹\", \"蓝色电池组旁元器件明显破损\", \"红色线缆连接处未见正常焊点\", \"电路板上无液体或异物\"], \"findings\": [], \"limitations\": [\"单帧无法确认电气故障\", \"遮挡部分细节\"]\n```",
+            "refusal": null,
+            "annotations": null,
+            "audio": null,
+            "function_call": null,
+            "reasoning": null
+          },
+          "logprobs": null,
+          "finish_reason": "stop",
+          "stop_reason": null,
+          "token_ids": null,
+          "routed_experts": null
+        }
+      ],
+      "service_tier": null,
+      "system_fingerprint": "vllm-0.25.1-90b7c374",
+      "usage": {
+        "prompt_tokens": 2297,
+        "total_tokens": 2391,
+        "completion_tokens": 94,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 2016,
+          "multimodal_tokens": {
+            "image": 1274
+          }
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "prompt_logprobs": null,
+      "prompt_token_ids": null,
+      "prompt_text": null,
+      "kv_transfer_params": null,
+      "ec_transfer_params": null,
+      "metrics": null
+    }
+  }
+]

@@ -12,39 +12,51 @@ export function mountVoice({viewer,locate,show}){
   dock.className='hf-voice-dock'
   const voiceStyle=document.createElement('style')
   voiceStyle.textContent=`
-.hf-voice-dock{background:#0e1926;border-top:1px solid #2b3f54;flex:none}
-#jobs{max-height:min(34vh,320px);overflow-y:auto;padding:8px 14px 4px;overflow-wrap:anywhere}
-#jobs:empty{padding:0}
-#jobs::-webkit-scrollbar{width:7px;height:7px}
+.hf-voice-dock{position:relative;z-index:20;background:#0e1926;border-top:1px solid #2b3f54;flex:none}
+#muteMic:disabled,#quiet:disabled,#packet{display:none}
+#captions:empty{display:none}
+#jobs{position:fixed;left:10px;right:calc(clamp(348px, 28vw, 412px) + 14px);bottom:48px;z-index:19;
+  max-height:152px;overflow-y:auto;padding:6px 8px;overflow-wrap:anywhere;
+  background:rgba(12,23,36,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid #2d445c;border-bottom:none;border-radius:10px 10px 0 0;
+  box-shadow:0 -8px 24px rgba(0,0,0,.38)}
+#jobs:empty,#jobs.collapsed{display:none}
+@media (max-width: 960px){
+  #jobs{right:10px}
+}
+#jobsToggle[hidden]{display:none}
+#jobs::-webkit-scrollbar{width:6px;height:6px}
 #jobs::-webkit-scrollbar-thumb{background:#2d4359;border-radius:999px}
-.hf-job{background:#132233;border:1px solid #263a4f;border-radius:10px;padding:9px 12px;margin-bottom:8px}
-.hf-job-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-.hf-job-src{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(83,227,196,.14);color:#5eead4;border:1px solid rgba(83,227,196,.35);flex:none}
-.hf-job-cmd{font-size:13px;font-weight:600;color:#f1f5f9;flex:1;min-width:140px}
-.hf-job-meta{font-size:11px;color:#64748b;font-family:ui-monospace,Consolas,monospace;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hf-job-cancel{background:#2a1f24;color:#fca5a5;border:1px solid #6b3340;border-radius:6px;padding:2px 8px;font-size:11.5px;cursor:pointer}
+.hf-job{background:#132233;border:1px solid #263a4f;border-radius:8px;padding:6px 9px;margin-bottom:6px}
+.hf-job:last-child{margin-bottom:0}
+.hf-job-head{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}
+.hf-job-src{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(83,227,196,.14);color:#5eead4;border:1px solid rgba(83,227,196,.35);flex:none}
+.hf-job-cmd{font-size:12px;font-weight:600;color:#f1f5f9;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hf-job-meta{display:none}
+.hf-job-cancel{background:#2a1f24;color:#fca5a5;border:1px solid #6b3340;border-radius:5px;padding:1px 7px;font-size:11px;cursor:pointer;flex:none}
 .hf-job-cancel:hover{background:#3a252d;color:#fecaca}
-.hf-job-status{display:block;margin-top:5px;font-size:12.5px;line-height:1.5;color:#dbeafe}
-.hf-job-trace{margin-top:4px;font-size:11.5px;color:#7fa3bd;display:flex;flex-wrap:wrap;gap:4px 12px}
+.hf-job-status{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;font-size:11.5px;line-height:1.4;color:#cbd5e1}
+.hf-job-trace{margin-top:3px;font-size:11px;color:#7fa3bd;display:flex;flex-wrap:wrap;gap:2px 10px}
 .hf-job-trace:empty{display:none}
-.hf-hyp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:10px}
-.hf-hyp-card{display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;
-  background:linear-gradient(180deg,#16283b 0%,#122131 100%);
-  color:#e2edf8;border:1px solid #2e4863;border-radius:10px;padding:10px 12px;
-  cursor:pointer;font:inherit;font-size:12px;line-height:1.45;
-  transition:border-color .16s ease,background .16s ease,transform .16s ease,box-shadow .16s ease}
-.hf-hyp-card:hover{border-color:#53e3c4;background:linear-gradient(180deg,#1a3348 0%,#14283a 100%);transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.32)}
-.hf-hyp-card.active{border-color:#53e3c4;background:linear-gradient(180deg,#13363f 0%,#102933 100%);box-shadow:0 0 0 1px rgba(83,227,196,.4),0 10px 24px rgba(0,0,0,.38)}
-.hf-hyp-top{display:flex;align-items:center;gap:7px}
-.hf-hyp-badge{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:rgba(83,227,196,.18);color:#5eead4;border:1px solid rgba(83,227,196,.45);flex:none}
-.hf-hyp-title{font-size:13px;font-weight:700;color:#f8fafc;flex:1;min-width:0}
-.hf-hyp-cta{font-size:11px;color:#5eead4;opacity:.75;white-space:nowrap;flex:none}
-.hf-hyp-card.active .hf-hyp-cta{opacity:1;font-weight:600}
-.hf-hyp-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:6px;align-items:baseline;font-size:11.5px;color:#cbd5e1}
-.hf-hyp-label{font-size:10.5px;font-weight:600;padding:1px 5px;border-radius:4px;text-align:center;letter-spacing:.2px}
+.hf-hyp-grid{display:flex;gap:7px;margin-top:6px;overflow-x:auto;padding-bottom:2px}
+.hf-hyp-grid::-webkit-scrollbar{height:5px}
+.hf-hyp-grid::-webkit-scrollbar-thumb{background:#2d4359;border-radius:999px}
+.hf-hyp-card{display:flex;flex-direction:column;gap:3px;text-align:left;flex:0 0 210px;
+  background:#15273a;color:#e2edf8;border:1px solid #2e4863;border-radius:8px;padding:6px 9px;
+  cursor:pointer;font:inherit;font-size:11px;line-height:1.35;
+  transition:border-color .14s ease,background .14s ease}
+.hf-hyp-card:hover{border-color:#53e3c4;background:#1a3348}
+.hf-hyp-card.active{border-color:#53e3c4;background:#13363f;box-shadow:0 0 0 1px rgba(83,227,196,.35)}
+.hf-hyp-top{display:flex;align-items:center;gap:5px}
+.hf-hyp-badge{font-size:10px;font-weight:700;padding:0 5px;border-radius:5px;background:rgba(83,227,196,.18);color:#5eead4;border:1px solid rgba(83,227,196,.45);flex:none}
+.hf-hyp-title{font-size:11.5px;font-weight:700;color:#f8fafc;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hf-hyp-cta{display:none}
+.hf-hyp-row{display:flex;gap:4px;align-items:baseline;font-size:10.5px;color:#cbd5e1;overflow:hidden}
+.hf-hyp-row>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hf-hyp-label{font-size:10px;font-weight:600;padding:0 4px;border-radius:4px;flex:none}
 .hf-hyp-label.cause{color:#fcd34d;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.32)}
 .hf-hyp-label.why{color:#7dd3fc;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3)}
-.hf-hyp-foot{margin-top:auto;padding-top:6px;border-top:1px solid rgba(148,163,184,.15);font-size:11px;color:#94a3b8;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hf-hyp-foot{display:none}
 `
   document.head.append(voiceStyle)
   dock.innerHTML=`<div id="jobs" aria-live="polite"></div>
@@ -52,9 +64,20 @@ export function mountVoice({viewer,locate,show}){
     <button type="button" id="muteMic" disabled>静音</button><button type="button" id="quiet" disabled>关闭声音</button>
     <strong id="callState">文字可用</strong>
     <input id="order" aria-label="工作台指令" maxlength="1500" style="flex:1;min-width:180px;background:#091423;color:white;border:1px solid #37516c;border-radius:6px;padding:7px" placeholder="向 DeepSeek 描述你想检查的问题或操作">
-    <button id="askAgent" title="直接调用 Agent，无需开启通话">发送给 Agent</button><button type="button" id="packet" disabled title="下载当前选中元件的标准 JSON">数据未就绪</button></form><div id="captions" style="padding:0 14px;max-height:42px;overflow:auto"></div>`
+    <button id="askAgent" title="直接调用 Agent，无需开启通话">发送给 Agent</button><button type="button" id="jobsToggle" hidden title="收起或展开 Agent 回复面板">收起</button><button type="button" id="packet" disabled hidden title="下载当前选中元件的标准 JSON">数据未就绪</button></form><div id="captions" style="padding:0 14px;max-height:42px;overflow:auto"></div>`
   document.body.append(dock)
-  const jobs=$('jobs'), mic=$('talk'),mute=$('muteMic'),quiet=$('quiet'),state=$('callState')
+  const jobs=$('jobs'), jobsToggle=$('jobsToggle'), mic=$('talk'),mute=$('muteMic'),quiet=$('quiet'),state=$('callState')
+  let jobsCollapsed=false
+  const syncJobsBar=()=>{
+    const count=jobs.childElementCount
+    jobsToggle.hidden=count===0
+    jobs.classList.toggle('collapsed',jobsCollapsed||count===0)
+    jobsToggle.textContent=jobsCollapsed?`展开 (${count})`:'收起'
+    const formH=dock.offsetHeight||48
+    jobs.style.bottom=formH+'px'
+  }
+  jobsToggle.onclick=()=>{jobsCollapsed=!jobsCollapsed;syncJobsBar()}
+  window.addEventListener('resize',syncJobsBar)
   let call,tail=Promise.resolve()
   const pending=new Map()
   const queue=[],download=$('packet')
@@ -241,18 +264,36 @@ export function mountVoice({viewer,locate,show}){
       return m?(m.source==='mock'?'模拟 ':'实测 ')+m.value+' '+m.unit:'没有有效读数'
     }
     if(action==='note'){
-      queue.push({key:crypto.randomUUID(),source:'operator',kind:'note',ref:context().selected,data:String(ref||command).slice(0,1500)})
+      const cur=context()
+      const probeInfo=cur.probes?.red?.id||cur.probes?.black?.id?` [红笔:${cur.probes?.red?.id||'-'} 黑笔:${cur.probes?.black?.id||'-'}]`:''
+      const readInfo=cur.current?` (${cur.current.source==='mock'?'模拟':'实测'} ${cur.current.value} ${cur.current.unit})`:''
+      const noteText=String(ref||command).slice(0,1400)+probeInfo+readInfo
+      const snap=window.__hackflowsCamera?.snapshot?.()
+      queue.push({key:crypto.randomUUID(),source:'operator',kind:'note',ref:cur.selected||cur.probes?.red?.ref||'',data:{text:noteText.slice(0,1500),...(snap?.dataUrl?{snapshot:snap.dataUrl}:{})}})
       await flush()
-      return '笔记已保存'
+      return snap?'笔记与抓拍照片已保存':'笔记已保存'
     }
     if(action==='save'){
-      if(!$('save').disabled&&!window.confirm('Agent 请求记录当前测点。请确认表笔已就位并同意保存当前读数。'))throw Error('用户未确认记录')
+      if(typeof consoleApi?.saveMeasurement==='function'){
+        const note=typeof ref==='string'?ref.trim().slice(0,80):''
+        const rec=consoleApi.saveMeasurement({note})
+        if(!rec)throw Error('当前没有 5 秒内的新鲜实测读数，请确认仪表已连接且有读数')
+        await flush()
+        const pairText=rec.redTip&&rec.blackTip?` · 红 ${rec.redTip} / 黑 ${rec.blackTip}`:''
+        return `已记录${rec.source==='live'?'实测':'读数'} · ${rec.target}${pairText} · ${rec.value} ${rec.unit}${rec.note?' · '+rec.note:''}`
+      }
+      const tpBtn=$('save')
+      const anyBtn=$('meterSave')
+      const targetBtn=(tpBtn&&!tpBtn.disabled)?tpBtn:(anyBtn&&!anyBtn.disabled)?anyBtn:null
+      if(!targetBtn)throw Error('请先选择测点或引脚并等待有效读数')
       signal.throwIfAborted()
-      if($('save').disabled)throw Error('请先选择测点并等待新读数')
-      const old=$('history').firstElementChild
-      $('save').click()
-      if(old===$('history').firstElementChild)throw Error('读数过期，请重新确认')
-      return '已记录 '+$('history').firstElementChild.innerText
+      const old=$('history')?.firstElementChild
+      targetBtn.click()
+      await new Promise(resolve=>setTimeout(resolve,40))
+      const newest=$('history')?.firstElementChild
+      if(old===newest)throw Error('读数过期或未满足记录条件，请重新确认')
+      await flush()
+      return '已记录 '+(newest?.innerText||'当前读数')
     }
     if(ref&&['select','pcb','schematic','zoom'].includes(action)){
       if(!/^[A-Z]{1,8}\d{1,6}$/.test(ref))throw Error('无效位号')
@@ -282,10 +323,10 @@ export function mountVoice({viewer,locate,show}){
       hud()?.show({badge:'未就绪',step:h.id||'排查',title:h.title,detail:'请先同步嘉立创工程',tone:'warn',autoHideMs:3000})
       return
     }
-    const detailLines=[`可能原因：${h.cause}`,`为什么：${h.why}`]
+    const detailLines=[h.cause]
     if(h.expected)detailLines.push(`参考预期：${h.expected}`)
     const hudDetail=detailLines.join('\n')
-    const shortCallout=`原因：${h.cause} ｜ 为什么：${h.why}`
+    const shortCallout=h.why
     const hSteps=Array.isArray(h.steps)?h.steps:[]
     if(!hSteps.length){
       hud()?.show({badge:`排查项 · ${h.id}`,step:'仅说明',title:h.title,detail:hudDetail,tone:'active',autoHideMs:6000})
@@ -345,6 +386,7 @@ export function mountVoice({viewer,locate,show}){
     headRow.append(srcBadge,cmdEl,metaEl,cancel)
     line.append(headRow,status,trace)
     jobs.prepend(line);jobs.scrollTop=0
+    jobsCollapsed=false;syncJobsBar()
     let resolve
     const result=new Promise(r=>{resolve=r})
     const task={ctrl,owner,finished:false}
@@ -378,10 +420,15 @@ export function mountVoice({viewer,locate,show}){
         const snapshot=context(),start=viewer(),sid=session?await flush():undefined
         let expected=snapshot
         status.textContent='Agent 分析中 ';publish('running')
+        const probeKey=p=>{
+          const r=p?.red,b=p?.black
+          return `${typeof r==='string'?r:(r?.id||r?.ref||'')}|${typeof b==='string'?b:(b?.id||b?.ref||'')}`
+        }
         const execute=async plan=>{
           ctrl.signal.throwIfAborted()
           const now=context()
-          if(start!==viewer()||expected.selected!==now.selected||JSON.stringify(expected.probes)!==JSON.stringify(now.probes))
+          const isRecord=plan?.action==='note'||plan?.action==='save'
+          if(start!==viewer()||(!isRecord&&(expected.selected!==now.selected||probeKey(expected.probes)!==probeKey(now.probes))))
             throw Error('界面选点已改变，已跳过旧操作')
           const result=await apply(plan,command,ctrl.signal)
           await new Promise(resolve=>setTimeout(resolve,80))
@@ -407,7 +454,8 @@ export function mountVoice({viewer,locate,show}){
             }catch(e){log(e.message);ack={id:step.id,ok:false,error:e.message}}
           }
         }
-        const response=post('agent',{ticket:key,command,context:snapshot,sid},ctrl.signal)
+        const snap=window.__hackflowsCamera?.snapshot?.()
+        const response=post('agent',{ticket:key,command,context:snapshot,sid,...(snap?.dataUrl?{snapshot:snap.dataUrl}:{})},ctrl.signal)
         void poll()
         const plan=await response
         done=true
@@ -499,31 +547,23 @@ export function mountVoice({viewer,locate,show}){
             top.append(badge,title,cta)
             const causeRow=document.createElement('div')
             causeRow.className='hf-hyp-row'
-            const causeLbl=document.createElement('span')
-            causeLbl.className='hf-hyp-label cause'
-            causeLbl.textContent='原因'
             const causeTxt=document.createElement('span')
             causeTxt.textContent=h.cause
-            causeRow.append(causeLbl,causeTxt)
-            const whyRow=document.createElement('div')
-            whyRow.className='hf-hyp-row'
-            const whyLbl=document.createElement('span')
-            whyLbl.className='hf-hyp-label why'
-            whyLbl.textContent='理由'
-            const whyTxt=document.createElement('span')
-            whyTxt.textContent=h.why
-            whyRow.append(whyLbl,whyTxt)
-            card.append(top,causeRow,whyRow)
-            if(h.expected){
-              const foot=document.createElement('div')
-              foot.className='hf-hyp-foot'
-              foot.textContent='参考预期 · '+h.expected
-              card.append(foot)
-            }
-            card.onclick=()=>{setActiveHypCard(h.id);void playHypothesis(h,command)}
+            causeRow.append(causeTxt)
+            card.append(top,causeRow)
+            card.title=`${h.cause}\n${h.why}${h.expected?'\n参考：'+h.expected:''}`
+            card.onclick=()=>{setActiveHypCard(h.id);jobsCollapsed=true;syncJobsBar();void playHypothesis(h,command)}
             box.append(card)
           }
           line.append(box)
+        }
+        if(plan.photo?.url){
+          const wrap=document.createElement('div'),link=document.createElement('a'),img=document.createElement('img')
+          wrap.style='padding:4px 0'
+          link.href=plan.photo.url;link.target='_blank';link.rel='noopener'
+          img.src=plan.photo.url;img.alt='分析抓拍照片'
+          img.style='max-width:160px;max-height:96px;border-radius:5px;border:1px solid #355068;display:block'
+          link.append(img);wrap.append(link);line.append(wrap)
         }
         for(const item of plan.suspects||[]){
           const row=document.createElement('div'),link=document.createElement('button')

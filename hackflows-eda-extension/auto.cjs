@@ -90,13 +90,17 @@ function install(app,root,{session,always=false,workbench=false,prepareBoard}={}
    const p=await invoke(sid,'probe',{hfNav:{...nav(sid),fallback}});
    if(!p?.pcb){key='';status={message:'请打开目标 PCB 标签页'};return}
    const id=[sid,p.project,p.pcb].join('/');
-      if(!key && process.env.HF_RESUME===sid && !retry){
+      if(!key && !retry && (workbench || process.env.HF_RESUME===sid)){
      delete process.env.HF_RESUME;
      const file=path.join(root,'active','manifest.json');
-     const m=JSON.parse(fs.readFileSync(file,'utf8'));
-     if(m.project.uuid===p.project && m.pcbs[0].uuid===p.pcb){
-       current=id;key=id;status={message:p.name+' · 已恢复快照',version:m.exportedAt,errors:m.errors};follow(sid);return;
-     }
+     try{
+       if(fs.existsSync(file)){
+         const m=JSON.parse(fs.readFileSync(file,'utf8'));
+         if(m?.project?.uuid===p.project && m?.pcbs?.[0]?.uuid===p.pcb && m.exportedAt){
+           current=id;key=id;status={message:p.name+' · 已复用缓存快照',version:m.exportedAt,errors:m.errors};follow(sid);return;
+         }
+       }
+     }catch{}
    }
    if(key===id && !retry && status.version){if(fallback || !worker && !app.locals.lastEdaSync)follow(sid);return;}
    if(!retry && (current===id || cache.has(id))){
@@ -148,7 +152,7 @@ function install(app,root,{session,always=false,workbench=false,prepareBoard}={}
   }
   res.json(status);
  });
- setInterval(check,3500); if(always)check();
+ setInterval(check,3500); if(always||workbench)check();
 }
 module.exports=install;
 

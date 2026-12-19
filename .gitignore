@@ -2,10 +2,15 @@ node_modules/
 .cache/
 review/
 __pycache__/
+logs/
 *.log
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+.env
+*.env
+!.env.example
+*sync-conflict*
 .DS_Store
 Thumbs.db
 viewer-prototype/exports/*/pcb_1_PCB1_ibom.html

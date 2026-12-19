@@ -35,6 +35,8 @@ const state = {
   catalog: new Map(),
   netEndpoints: new Map(),
   selected3dComp: null,
+  highlighted3dRefs: [],
+  highlighted3dComps: [],
   selectedPad3d: null,
   activeNet3d: null, // null = component-only highlight; string = single net highlight
   ambiguousCandidates: [],
@@ -418,6 +420,7 @@ function initThree() {
   };
 
   const drawSelection = makeSelectionPass(renderer);
+  const drawProbeSelection = makeSelectionPass(renderer, { xray: true });
   controls.addEventListener('start', () => {
     state.cameraTween = null;
   });
@@ -440,7 +443,9 @@ function initThree() {
     controls.update();
     state.probeOverlay?.tick();
     renderer.render(scene, camera);
-    if (state.selected3dComp) drawSelection({scene,camera,grid,...state});
+    if (state.selected3dComp) drawSelection({scene,camera,grid,probeLayer:state.probeOverlay?.layer,...state,components:[state.selected3dComp]});
+    const highlighted = (state.highlighted3dComps || []).filter(Boolean);
+    if (highlighted.length && state.connectionsGroup) drawProbeSelection({scene,camera,grid,probeLayer:state.probeOverlay?.layer,...state,components:highlighted});
     update3dLabels();
   }
   animate();
@@ -910,6 +915,7 @@ async function load3dFromBundle(bundle) {
     scene.add(group);
     applyMaterialMode(state.materialMode);
     state.modelLoaded = true;
+    resolveHighlighted3dComps();
     resizeThree();
     setCameraPreset(state.referenceMeshes ? 'reference' : 'iso');
     $('#status3d').textContent = `3D 就绪 (${size.x.toFixed(0)}×${size.z.toFixed(0)} mm)`;
@@ -1109,12 +1115,6 @@ function clear3dSelection({ silent = false, source = 'clear' } = {}) {
   state.circuitNet=null
   if(state.dimCircuit){state.dimCircuit=false;applyXray3d()}
   if (state.savedView && state.three && source !== 'project-reset') {
-    const {camera,controls} = state.three;
-    camera.fov = state.savedView.fov;
-    camera.updateProjectionMatrix();
-    camera.position.copy(state.savedView.eye);
-    controls.target.copy(state.savedView.target);
-    controls.update();
     if (state.savedView.xray !== state.xray3d) setXray3d(state.savedView.xray);
   }
   state.savedView = null;
@@ -1452,6 +1452,33 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Expose stable viewer bridge for embedded console.js and verification
+function resolveHighlighted3dComps() {
+  const resolved = [];
+  const seen = new Set();
+  for (const raw of state.highlighted3dRefs || []) {
+    const target = String(raw || '').trim().toUpperCase();
+    if (!target) continue;
+    let comp = state.catalog.get(target) || null;
+    if (!comp) {
+      for (const candidate of state.catalog.values()) {
+        if (candidate.designator.toUpperCase() === target) { comp = candidate; break; }
+      }
+    }
+    if (comp && !seen.has(comp.designator)) {
+      seen.add(comp.designator);
+      resolved.push(comp);
+    }
+  }
+  state.highlighted3dComps = resolved;
+  return resolved.map((comp) => comp.designator);
+}
+
+function setHighlighted3dComponents(designators) {
+  const list = Array.isArray(designators) ? designators : [designators];
+  state.highlighted3dRefs = list.map((value) => String(value || '').trim().toUpperCase()).filter(Boolean);
+  return resolveHighlighted3dComps();
+}
+
 window.__hackflowsViewer = {
   async enableProbeGuide(enabled) {
     const group = state.modelGroup;
@@ -1471,6 +1498,7 @@ window.__hackflowsViewer = {
     let last = performance.now(), ref, ground, redChoice='', blackChoice=gnd.id, focus=controller.resolveMeta('TP4')?'TP4':testPoints[0]?.id;
     layer.visible=false;
     state.probeOverlay = {
+      layer,
       choose(red,black) {
         redChoice=red;
         blackChoice=black;
@@ -1537,6 +1565,8 @@ window.__hackflowsViewer = {
   getProbePair: () => state.probeOverlay?.target || null,
   selectComponent: (des, opts = { focus: true }) => select3dComponent(des, opts),
   clearSelection: (opts = { source: 'clear' }) => clear3dSelection(opts),
+  highlightComponents: (designators) => setHighlighted3dComponents(designators),
+  clearHighlights: () => setHighlighted3dComponents([]),
   toggleNet: (net, pad = null) => toggle3dNet(net, pad),
   focusNet: (net) => focus3dOnNet(net),
   setCameraPreset: (preset) => setCameraPreset(preset),
@@ -1556,6 +1586,7 @@ window.__hackflowsViewer = {
     activeTab: state.activeTab,
     modelLoaded: state.modelLoaded,
     selectedDesignator: state.selected3dComp?.designator || null,
+    highlightedDesignators: (state.highlighted3dComps || []).map((comp) => comp.designator),
     selectedPad: state.selectedPad3d || null,
     activeNet: state.activeNet3d || null,
     xray3d: state.xray3d,

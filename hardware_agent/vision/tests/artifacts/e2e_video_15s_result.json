@@ -1,0 +1,96 @@
+{
+  "streamingSeconds": 15.06,
+  "realtimeQuestionSent": true,
+  "realtimeQuestionSentAtSeconds": 5.02,
+  "snapshot": {
+    "t": 13.625200000047684,
+    "videoCurrentTime": 13.558655,
+    "videoPaused": false,
+    "realtime": {
+      "ready": true,
+      "audio": true,
+      "video": true,
+      "state": "ready",
+      "sessionId": "sess_K8kfwhnAkNzeVVnhpaitM",
+      "lastError": "",
+      "responseActive": false,
+      "readyForQuestion": true,
+      "pcState": "connected"
+    },
+    "rtp": [
+      {
+        "kind": "audio",
+        "packetsSent": 618,
+        "bytesSent": 21626,
+        "framesSent": 0
+      },
+      {
+        "kind": "video",
+        "packetsSent": 177,
+        "bytesSent": 197533,
+        "framesSent": 12
+      }
+    ],
+    "errorLogs": [],
+    "eventTypes": [
+      "log.dc.oai-events.created",
+      "log.sdp.exchanged",
+      "log.ice.checking",
+      "log.ice.connected",
+      "log.pc.connected",
+      "log.dc.oai-events.open",
+      "log.dc.txt.created",
+      "log.dc.txt.open",
+      "log.dc.txt.open",
+      "session.created",
+      "client.session.update",
+      "log.session.update.sent",
+      "session.updated",
+      "log.media.audio.attached",
+      "log.media.video.attached",
+      "client.conversation.item.create",
+      "client.response.create",
+      "log.question.sent",
+      "conversation.item.created",
+      "response.created",
+      "response.output_item.added",
+      "conversation.item.created",
+      "response.content_part.added",
+      "response.text.done",
+      "response.content_part.done",
+      "response.output_item.done",
+      "response.done"
+    ],
+    "turns": [
+      {
+        "question": "（模型主动响应）",
+        "text": "当前画面展示的是正在运行的示波器，可见屏幕上显示着黄色的正弦波形。",
+        "status": "done"
+      }
+    ],
+    "mediaAudioAttached": true,
+    "mediaVideoAttached": true,
+    "calls": [
+      {
+        "audio": false,
+        "video": {
+          "width": {
+            "ideal": 1280
+          },
+          "height": {
+            "ideal": 720
+          },
+          "frameRate": {
+            "ideal": 15,
+            "max": 30
+          }
+        }
+      },
+      {
+        "audio": true,
+        "video": false
+      }
+    ]
+  },
+  "screenshot": "D:\\hardware_agent\\vision\\tests\\artifacts\\e2e_video_15s.png"
+}

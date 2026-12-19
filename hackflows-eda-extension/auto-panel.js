@@ -1,6 +1,6 @@
 const iframe=document.getElementById('viewer');
 const row=document.createElement('div');
-row.style.cssText='display:flex;align-items:center;gap:8px;color:#68e1ca;font-size:12px';
+row.className='hf-import';
 row.innerHTML='<span role="status">正在识别工程</span><button type="button">重新同步</button>';
 document.querySelector('header').append(row);
 const [text,refresh]=row.children;

@@ -262,6 +262,11 @@
     .io-card p { margin: 5px 0; color: #b7c5d8; font-size: 11.5px; overflow-wrap: anywhere; }
     .io-actions { display: flex; gap: 6px; margin-top: 8px; }
     .io-actions .btn { flex: 1; }
+    .io-form-row { display: flex; gap: 5px; margin-top: 7px; }
+    .io-form-row > * { min-width: 0; flex: 1; }
+    .io-text, .io-form-row select { width: 100%; padding: 5px 7px; margin-top: 7px; border: 1px solid #34455b; border-radius: 5px; background: #0c121b; color: #e2edf8; font: 11px ui-monospace, Consolas, monospace; }
+    .io-form-row .btn { flex: 0 0 auto; }
+    .io-log { max-height: 120px; overflow: auto; margin: 8px 0 0; padding: 7px; border-radius: 5px; background: #141f2e; color: #9cacc1; font: 10.5px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
     .io-bus-grid { display: grid; grid-template-columns: 1fr; gap: 0; }
     #camIoReceipt { margin-top: 8px; padding: 7px; border-radius: 5px; background: #141f2e; color: #9cacc1; font: 10.5px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
     #camIoReceipt.live { color: #54e5c6; }
@@ -355,33 +360,171 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
       margin-bottom: 8px;
     }
-    .history-head small { color: #8b9bb4; font-size: 11.5px; }
+    .history-head small { color: #8b9bb4; font-size: 11px; }
+    .history-actions { display: flex; align-items: center; gap: 5px; }
+    .meter-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      margin: 6px 0 5px;
+    }
+    .mode-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      padding: 5px 2px;
+      border-radius: 6px;
+      background: #0e1622;
+      border: 1px solid #243346;
+      color: #8b9bb4;
+      font: inherit;
+      font-size: 10.5px;
+      line-height: 1.2;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+    }
+    .mode-pill b {
+      font-size: 11px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .mode-pill:hover {
+      border-color: #46607d;
+      color: #dbeafe;
+    }
+    .mode-pill.active {
+      color: #0b1420;
+      background: var(--mode-accent, #52ecc6);
+      border-color: var(--mode-accent, #52ecc6);
+      box-shadow: 0 0 10px rgba(82, 236, 198, 0.28);
+    }
+    .mode-pill.active b {
+      color: #071019;
+    }
+    .meter-card[data-mode-cat="voltage"] { --mode-accent: #52ecc6; }
+    .meter-card[data-mode-cat="current"] { --mode-accent: #38bdf8; }
+    .meter-card[data-mode-cat="resistance"] { --mode-accent: #fbbf24; }
+    .meter-card[data-mode-cat="diode"] { --mode-accent: #c084fc; }
+    .meter-card[data-mode-cat="signal"] { --mode-accent: #22d3ee; }
+    .meter-card[data-mode-cat="temp"] { --mode-accent: #fb923c; }
+    .meter-card #reading,
+    .meter-card #unit {
+      color: var(--mode-accent, #52ecc6);
+    }
+    .meter-card #trace {
+      stroke: var(--mode-accent, #52ecc6);
+    }
+    .meter-mode-hint {
+      font-size: 10.5px;
+      color: #8b9bb4;
+      margin: 0 0 4px;
+      min-height: 15px;
+    }
+    .meter-record-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 7px;
+    }
+    #meterNote {
+      flex: 1;
+      min-width: 0;
+      background: #0e1622;
+      border: 1px solid #2e4056;
+      color: #e2edf8;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font: inherit;
+      font-size: 11.5px;
+    }
+    #meterNote::placeholder { color: #6b7d94; }
+    #meterTargetLine {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: #93c5fd;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 6px;
+      padding: 3px 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     #history {
       padding: 0;
       margin: 0;
       list-style: none;
-      font: 12.5px/1.6 ui-monospace, Consolas, monospace;
+      font: 12px/1.45 ui-monospace, Consolas, monospace;
     }
     #history li {
+      padding: 8px 8px;
+      margin-bottom: 6px;
+      border-radius: 7px;
+      background: #0f1926;
+      border: 1px solid #243549;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    #history li:hover {
+      border-color: #53e3c4;
+      background: #132233;
+    }
+    .hist-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 8px 0;
-      border-bottom: 1px solid #263448;
+      gap: 6px;
+    }
+    .hist-left {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .hist-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
     .hist-val {
       color: #52ecc6;
-      font-weight: 600;
+      font-weight: 700;
       white-space: nowrap;
+    }
+    .hist-del {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 3px;
+    }
+    .hist-del:hover { color: #f87171; }
+    .hist-meta {
+      margin-top: 3px;
+      font-size: 11px;
+      color: #8b9bb4;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      overflow-wrap: anywhere;
     }
     .hist-tag {
       font-size: 10.5px;
       padding: 1px 5px;
       border-radius: 4px;
-      margin-left: 5px;
+      margin-left: 4px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     }
     .hist-tag.sim {
       color: #fbbf24;
@@ -462,6 +605,24 @@
             <small id="time"></small>
           </div>
         </div>
+        <div class="meter-mode-grid" id="modeGrid" role="group" aria-label="DM40A 档位与功能">
+          <button type="button" class="mode-pill" data-mode-key="dc_voltage" title="0x30 · 实测已确认 · 返回 mV"><b>DC V</b><span>直流电压</span></button>
+          <button type="button" class="mode-pill" data-mode-key="ac_voltage" title="0x70 · 实测已确认 · 返回 mV"><b>AC V</b><span>交流电压</span></button>
+          <button type="button" class="mode-pill" data-mode-key="dc_current" title="0x39 · 实测已确认 · 返回 mA"><b>DC A</b><span>直流电流</span></button>
+          <button type="button" class="mode-pill" data-mode-key="ac_current" title="0x79 · 实测已确认 · 返回 mA"><b>AC A</b><span>交流电流</span></button>
+          <button type="button" class="mode-pill" data-mode-key="resistance" title="0x32 · 驱动推测码（待真机核对）· 返回 Ω"><b>Ω</b><span>电阻</span></button>
+          <button type="button" class="mode-pill" data-mode-key="continuity" title="0x44 · 实测已确认 · 返回 Ω"><b>)))</b><span>通断</span></button>
+          <button type="button" class="mode-pill" data-mode-key="diode" title="0x04 · 实测已确认 · 返回 V"><b>→|</b><span>二极管</span></button>
+          <button type="button" class="mode-pill" data-mode-key="capacitance" title="0x03 · 实测已确认 · 返回 nF"><b>⊥┬</b><span>电容</span></button>
+          <button type="button" class="mode-pill" data-mode-key="frequency" title="0x05 · 实测已确认 · 返回 Hz"><b>Hz</b><span>频率</span></button>
+          <button type="button" class="mode-pill" data-mode-key="temperature" title="0x45 · 实测已确认 · 返回 °C"><b>°C</b><span>温度</span></button>
+        </div>
+        <div id="modeHint" class="meter-mode-hint"></div>
+        <div class="row" id="meterCtrlBar" style="gap:6px;margin-top:6px" role="group" aria-label="DM40A 控制指令">
+          <button type="button" class="btn btn-sm" id="btnHold" data-cmd="hold" style="flex:1" title="切换 HOLD 读数保持 (CMD 0x04)">HOLD</button>
+          <button type="button" class="btn btn-sm" id="btnRel" data-cmd="rel" style="flex:1" title="切换 REL 相对测量 (CMD 0x05)">REL</button>
+          <button type="button" class="btn btn-sm" id="btnReset" data-cmd="reset" style="flex:1" title="清除 REL 与 HOLD 状态 (CMD 0x03)">复位</button>
+        </div>
         <svg class="spark" viewBox="0 0 300 100" preserveAspectRatio="none" aria-label="最近60次采样趋势">
           <polyline id="trace" fill="none" stroke="#54e5c6" stroke-width="2" vector-effect="non-scaling-stroke" />
         </svg>
@@ -470,10 +631,14 @@
           <small>最近 60 次</small>
           <small id="high">最高 —</small>
         </div>
-        <p id="message">实时连接只读取仪表当前档位，可先试用模拟读数。</p>
+        <p id="message">支持读取 DM40A 档位数值与下发控制指令。</p>
         <div class="row">
-          <button type="button" id="live" class="btn">连接仪表</button>
-          <button type="button" id="demo" class="btn">模拟读数</button>
+          <button type="button" id="live" class="btn" style="flex:1">连接仪表</button>
+        </div>
+        <div id="meterTargetLine">记录归属：未选测点 / 表笔</div>
+        <div class="meter-record-bar">
+          <input id="meterNote" type="text" maxlength="80" placeholder="备注（如 偏低 / 正常 / 待复测）" aria-label="测量备注" />
+          <button type="button" id="meterSave" class="btn btn-accent btn-sm" disabled>记录读数</button>
         </div>
       </section>
 
@@ -502,7 +667,7 @@
             <button type="button" class="drawer-tab active" role="tab" aria-selected="true" data-drawer="component">
               器件 <span id="badgeComponent" class="tab-badge empty"></span>
             </button>
-            <button type="button" class="drawer-tab" role="tab" aria-selected="false" data-drawer="testpoint">
+            <button type="button" class="drawer-tab hidden" role="tab" aria-selected="false" data-drawer="testpoint">
               测点 <span id="badgeTestpoint" class="tab-badge empty"></span>
             </button>
             <button type="button" class="drawer-tab" role="tab" aria-selected="false" data-drawer="history">
@@ -537,10 +702,16 @@
           <!-- Tab 3: Session History -->
           <div id="panel-history" class="drawer-panel" role="tabpanel">
             <div class="history-head">
-              <strong>本页确认记录</strong>
-              <small>刷新后清空 · 区分模拟与实测</small>
+              <div>
+                <strong>测量记录</strong><br />
+                <small>本地自动保存 · 点击可回定位</small>
+              </div>
+              <div class="history-actions">
+                <button type="button" id="historyExport" class="btn btn-sm" disabled>导出 CSV</button>
+                <button type="button" id="historyClear" class="btn btn-sm" disabled>清空</button>
+              </div>
             </div>
-            <div id="historyEmpty" class="history-empty">尚无确认记录。选中测点并在采样后点击“确认记录”即可保存。</div>
+            <div id="historyEmpty" class="history-empty">尚无确认记录。连接仪表或模拟读数后，点击“记录读数”即可保存当前表笔/测点数据。</div>
             <ul id="history"></ul>
           </div>
 
@@ -570,9 +741,13 @@
 
             <div class="io-bus-grid" aria-label="总线能力">
               <section class="io-card">
-                <h3>UART · 只读能力清单</h3>
+                <h3>UART · 局域网调试</h3>
                 <p id="camIoUartDevices">设备节点：未查询</p>
                 <p id="camIoUartNotice">外设连接未确认，控制未启用。</p>
+                <div class="io-form-row"><select id="camIoUartProfile" aria-label="UART profile"><option value="">选择已启用 profile</option></select><button type="button" id="camIoUartRead" class="btn btn-sm" disabled>读取</button></div>
+                <input id="camIoUartHex" class="io-text" maxlength="8192" placeholder="发送 hex（仅 tx_allowed profile）" aria-label="UART hex 数据" />
+                <button type="button" id="camIoUartWrite" class="btn btn-sm" disabled>发送串口数据</button>
+                <pre id="camIoUartLog" class="io-log">未读取串口数据。</pre>
               </section>
               <section class="io-card">
                 <h3>I²C · 只读能力清单</h3>
@@ -580,9 +755,18 @@
                 <p>未扫描设备；外设连接未确认，控制未启用。</p>
               </section>
               <section class="io-card">
-                <h3>SPI · 只读能力清单</h3>
+                <h3>SPI · 局域网调试</h3>
                 <p id="camIoSpiDevices">设备节点：未查询</p>
-                <p>连接器映射未确认，控制未启用。</p>
+                <div class="io-form-row"><select id="camIoSpiProfile" aria-label="SPI profile"><option value="">选择已启用 profile</option></select><button type="button" id="camIoSpiTransfer" class="btn btn-sm" disabled>传输</button></div>
+                <input id="camIoSpiHex" class="io-text" maxlength="8192" placeholder="发送 hex（仅已启用 profile）" aria-label="SPI hex 数据" />
+                <div class="io-form-row"><input id="camIoSpiMode" class="io-text" type="number" min="0" max="3" value="0" aria-label="SPI mode" /><input id="camIoSpiSpeed" class="io-text" type="number" min="1" value="1000000" aria-label="SPI speed" /></div>
+                <pre id="camIoSpiLog" class="io-log">未进行 SPI 传输。</pre>
+              </section>
+              <section class="io-card">
+                <h3>PWM · 局域网控制</h3>
+                <p id="camIoPwmNotice">PWM API 和 pin/channel 映射尚未在当前 MaixPy 固件验证，控制禁用。</p>
+                <div class="io-form-row"><select id="camIoPwmProfile" aria-label="PWM profile"><option value="">选择已启用 profile</option></select><button type="button" id="camIoPwmSet" class="btn btn-sm" disabled>设置</button></div>
+                <div class="io-form-row"><input id="camIoPwmFreq" class="io-text" type="number" min="1" value="1000" aria-label="PWM frequency" /><input id="camIoPwmDuty" class="io-text" type="number" min="0" max="100" value="0" aria-label="PWM duty" /></div>
               </section>
             </div>
             <p id="camIoMeta" class="io-muted">UART、I²C、SPI 不会在此页面发送数据或扫描总线。</p>

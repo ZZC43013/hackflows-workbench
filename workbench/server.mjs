@@ -1,18 +1,41 @@
 import {harness} from './harness.mjs'
 import {spawn} from 'node:child_process'
 import {randomUUID} from 'node:crypto'
-import {writeFileSync,rmSync} from 'node:fs'
+import {writeFileSync,rmSync,mkdirSync,existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {openMemory} from './memory.mjs'
 import {fileURLToPath} from 'node:url'
-import {tmpdir} from 'node:os'
+import {tmpdir,homedir} from 'node:os'
 const file=name=>fileURLToPath(new URL(name,import.meta.url))
+const snapshotDir=join(process.env.LOCALAPPDATA||homedir(),'Hackflows','snapshots')
+function saveSnapshot(dataUrl){
+  if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/'))return null
+  const m=/^data:image\/(jpeg|jpg|png);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl)
+  if(!m)return null
+  const buf=Buffer.from(m[2],'base64')
+  if(!buf.length||buf.length>2*1024*1024)return null
+  const isJpeg=buf[0]===0xff&&buf[1]===0xd8
+  const isPng=buf[0]===0x89&&buf[1]===0x50&&buf[2]===0x4e&&buf[3]===0x47
+  if(!isJpeg&&!isPng)return null
+  mkdirSync(snapshotDir,{recursive:true})
+  const name=randomUUID()+(isPng?'.png':'.jpg')
+  writeFileSync(join(snapshotDir,name),buf)
+  return {url:'/voice-snapshot/'+name,name,bytes:buf.length,capturedAt:Date.now()}
+}
 
 export function attachVoice(app,bundle,fixture){
   const memory=openMemory(fixture?':memory:':undefined)
   const sessions=new Set()
   const threads=new Map(),busy=new Set()
   app.get('/voice.mjs',(_,res)=>res.sendFile(file('voice.mjs')))
+  app.get('/voice-snapshot/:name',(req,res)=>{
+    const name=String(req.params.name||'')
+    if(!/^[a-f0-9-]{36}\.(jpg|png)$/.test(name))return res.sendStatus(404)
+    const target=join(snapshotDir,name)
+    if(!existsSync(target))return res.sendStatus(404)
+    res.set('Cache-Control','private, max-age=3600')
+    res.sendFile(target)
+  })
   const jobs=new Map()
   // Only the per-turn MCP subprocess receives this capability.
   app.post('/voice-tool/:token',(req,res)=>{
@@ -57,6 +80,13 @@ export function attachVoice(app,bundle,fixture){
           if(!['mock','live','operator'].includes(e.source)||!['sample','measurement','error','note'].includes(e.kind)||!e.key)throw Error('无效事件')
           if(e.kind==='measurement'&&(!e.ref||!Number.isFinite(e.data.value)||!e.data.ok||!e.confirmedAt||
             e.data.timestamp*1000<=e.selectedAt||Math.abs(e.confirmedAt-e.data.timestamp*1000)>5000))throw Error('测量无效')
+          if((e.kind==='measurement'||e.kind==='note')&&typeof e.data?.snapshot==='string'){
+            const saved=saveSnapshot(e.data.snapshot)
+            const cleanData={...e.data}
+            delete cleanData.snapshot
+            if(saved)cleanData.photo=saved
+            e={...e,data:cleanData}
+          }
           return memory.append(sid,e)
         }))
         return res.json({cursors})
@@ -109,11 +139,15 @@ export function attachVoice(app,bundle,fixture){
       active++
       if(sid)busy.add(sid)
       try{
-        const result=await harness({command,context:packet||context,previous,signal:abort.signal,progress:job?.progress||[]})
+        const photo=saveSnapshot(req.body?.snapshot)
+        const ctxForModel=packet||context
+        if(photo&&ctxForModel&&typeof ctxForModel==='object')ctxForModel.photo=photo
+        const result=await harness({command,context:ctxForModel,previous,signal:abort.signal,progress:job?.progress||[]})
         if(res.destroyed)return
         if(sid)threads.set(sid,result.thread)
+        if(photo)result.photo=photo
         if(packet&&!result.steps.length)memory.append(sid,{kind:'analysis',source:'deepseek',key:randomUUID(),ref:packet.ref,
-          data:{command,reply:result.reply,suspects:result.suspects,thread:result.thread,until:packet.until}})
+          data:{command,reply:result.reply,suspects:result.suspects,thread:result.thread,until:packet.until,...(photo?{photo}:{})}})
         res.json(result)
       }catch(e){fail(e.message)}
       finally{

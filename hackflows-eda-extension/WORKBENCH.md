@@ -148,11 +148,8 @@ status().circuit === 1 表示当前扩展支持原理图网络联动。highlight
 
 回归测试使用 node --test tests/shared.test.cjs tests/schematic.cjs tests/selection-ui.cjs。设置 HF_ISOLATED_SESSION 后 schematic.cjs 会实际打开首张原理图并改变选区，只能指向隔离的 Hackflows 测试副本。
 
-## 1.0.0 嘉立创内实物调试
+## 1.1.0 工作台与扩展分工
 
-启动步骤见 [README](README.md)。扩展通过 18459 的 /api/auto 获取版本。所有 /api/debug/* 接口采用本机 JSON POST，携带 X-Hackflows 头值 1，工程作用域字段为 project、pcb、version，禁止跨域。若嵌入其它宿主，先挂载 JSON 解析器，再用 require('./debug-host.cjs').install(app,exportsRoot) 挂载路由。目录为 exportsRoot/active。不要暴露给外部网络。
+扩展菜单只保留打开工作台、连接、断开和查看状态。选区事件只用于联动，不触发模型。工作台的普通器件说明覆盖功能、引脚、电路原理和关联器件。只有用户在工作台明确描述故障后，才进入诊断流程。扩展不注册 AI 菜单，不接收诊断结果，不自动标记疑点。
 
-- /api/debug/board 读取当前版本的器件位号、坐标、层。/api/debug/analyze 接收 ref，返回 summary 和 suspects 数组，元素为 ref 与 reason。只接受本器件及已发送的相邻器件，最多 12 处。结果为建议。仪表读数只有当绑定一致，且目标器件连接到该网络时才会加入分析。运行前请确保允许向所配置的 AI 提交这些信息。
-- /api/debug/meter 使用 page、net、token 和 action 字段。start 只读连接 DM40A，read 轮询，stop 释放连接。默认使用 %LOCALAPPDATA%/Hackflows/meter-venv/Scripts/python.exe，可用 HF_METER_PYTHON 指定解释器，需安装 bleak，并保留同级 assistant 和 dm40a_refs 目录。HF_DM40_ADDRESS 可覆盖设备地址，默认沿用项目驱动。不要同时启用其它独占仪表程序。读数必须为 AC Voltage 或 DC Voltage、单位 V 或 mV。超过 2.5 秒的数据不显示。面板内停止或切换页面后停止读数。异常退出时可能遗留临时标记，请勿将静止的画面当作实时测量。
-- 从工作台后端调用 workbench.mjs 的 publishCameraFrame(manifest, image, points, 'http://127.0.0.1:18459/api/debug')。image 为 JPEG data URL，长度最多 1800000 字符，points 为四个不同器件的 {ref,u,v}，原点为图片左上角，u、v 在 0 到 1 之间。四点不可共线，尽量覆盖板面。若直接从浏览器调用，须与调试服务同源。/api/debug/frame 接收帧，/api/debug/camera 仅返回同一快照的最近 30 秒内的帧。照片标定和投影在扩展面板本地完成。照片不会自动提交 AI。视角变化需要重新标定，平面投影不处理高度差。
-- 打包运行 node build.js。测试运行 node --test tests/native.test.cjs tests/debug-ui.cjs，浏览器测试需要可解析的 playwright-core 和 Chrome。HF_ISOLATED_SESSION 只能指向隔离的 Hackflows 工程，测试会改变原理图选区、创建和清除临时标记。测试中的 AI 和仪表为桩数据。
+debug-host.cjs 仅兼容现有工作台 merged-server.mjs 的挂载。旧工作台按钮的同源 POST /api/debug/analyze 在校验快照和位号后，将请求交给同一工作台后续注册的 /api/agent，返回 summary，兼容字段 suspects 固定为空。该接口不启动模型进程。工作台迁移到直接使用自身 Agent 后可以移除兼容挂载。独立预览不挂载该文件。更新后需重启工作台服务并重新加载扩展。

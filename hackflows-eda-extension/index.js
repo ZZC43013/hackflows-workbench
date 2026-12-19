@@ -224,5 +224,26 @@ function resolveBoard(boards,doc,pages,schematics){
     await poll();
     if(g===generation)status();
   }
-  return {activate(){},start,stop,status,syncOnce:()=>tick(generation)};
+  async function launch(){
+    try{
+      const before=await context();
+      const clients=[[3488,'/live/'],[18459,'/console.html'],[18458,'/console.html']];
+      for(const [port,page] of clients){
+        const origin='http://127.0.0.1:'+port;
+        try{
+          const r=await eda.sys_ClientUrl.request(origin+'/api/auto','POST','{}',
+            {headers:{'Content-Type':'application/json','X-Hackflows':'1'}});
+          if(!r.ok)continue;
+          const meta=await r.json();
+          if(typeof meta.message!=='string'&&!meta.version)continue;
+        }catch{continue}
+        const now=await context();
+        if(['project','pcb','page','tab'].some(k=>now[k]!==before[k]))throw Error('当前页面已切换，请重新打开工作台');
+        eda.sys_Window.open(origin+page,'_blank');
+        return;
+      }
+      throw Error('请先启动工作台服务，再从此处打开');
+    }catch(e){eda.sys_Dialog.showInformationMessage(e.message,'Hackflows')}
+  }
+  return {activate(){},launch,start,stop,status,syncOnce:()=>tick(generation)};
 })();

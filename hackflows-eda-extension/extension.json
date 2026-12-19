@@ -2,8 +2,8 @@
   "name": "hackflows-bridge",
   "uuid": "9ea0c5e592d84d00a82e8572aa9dceaf",
   "displayName": "Hackflows Bridge",
-  "description": "原理图与 PCB 双向联调、AI 疑点标注、实时电压和实物对照",
-  "version": "1.0.0",
+  "description": "打开工作台，同步原理图、PCB 与 3D 选区",
+  "version": "1.1.0",
   "publisher": "Hackflows",
   "engines": {
     "eda": ">=4.0.0 <5.0.0"
@@ -24,21 +24,6 @@
             "id": "hfpcblaunch",
             "title": "打开调试工作台",
             "registerFn": "launch"
-          },
-          {
-            "id": "hfpcbdebug",
-            "title": "实物调试面板",
-            "registerFn": "debug"
-          },
-          {
-            "id": "hfpcbanalyze",
-            "title": "AI 分析选中器件",
-            "registerFn": "analyze"
-          },
-          {
-            "id": "hfpcbclearMarks",
-            "title": "清除调试标记",
-            "registerFn": "clearMarks"
           },
           {
             "id": "hfStart",
@@ -67,21 +52,6 @@
             "id": "hfschlaunch",
             "title": "打开调试工作台",
             "registerFn": "launch"
-          },
-          {
-            "id": "hfschdebug",
-            "title": "实物调试面板",
-            "registerFn": "debug"
-          },
-          {
-            "id": "hfschanalyze",
-            "title": "AI 分析选中器件",
-            "registerFn": "analyze"
-          },
-          {
-            "id": "hfschclearMarks",
-            "title": "清除调试标记",
-            "registerFn": "clearMarks"
           },
           {
             "id": "hfStartSch",

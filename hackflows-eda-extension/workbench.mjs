@@ -38,13 +38,3 @@ export function createEdaClient(manifest, base='/api/eda') {
     }
   };
 }
-
-/** Use the debug host origin. The frame stays in memory for up to 30 seconds. */
-export async function publishCameraFrame(manifest,image,points,base='/api/debug'){
-  const {project,pcbs,exportedAt}=manifest;
-  if(!project?.uuid||pcbs?.length!==1||!pcbs[0]?.uuid||!exportedAt)throw Error('需要单板快照');
-  const res=await fetch(base+'/frame',{method:'POST',headers:{'Content-Type':'application/json','X-Hackflows':'1'},
-    body:JSON.stringify({project:project.uuid,pcb:pcbs[0].uuid,version:exportedAt,image,points}),signal:AbortSignal.timeout(3000)});
-  if(!res.ok)throw Error('相机帧被拒绝 HTTP '+res.status);
-  return res.json();
-}

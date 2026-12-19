@@ -70,9 +70,17 @@ export function openMemory(path=defaultPath){
       const e=JSON.parse(body)
       return {cursor,type:e.raw?.type||e.kind,source:e.source,data:e.data}
     }):[]
+    const measurements=query(
+      "SELECT e.cursor,e.sid,e.time,e.body FROM events e JOIN sessions s ON s.id=e.sid " +
+      "WHERE s.board=? AND s.label IS NULL AND e.kind='measurement' AND e.source='live' " +
+      "ORDER BY e.cursor DESC LIMIT 20"
+    ).all(row.board).reverse().map(({cursor,sid:esid,time,body})=>{
+      const {ref:mref,data,confirmedAt}=JSON.parse(body)
+      return {cursor,sid:esid,time:confirmedAt||time,source:'live',ref:mref,data}
+    })
     return {schema:'hackflows.context.v1',sid,board:row.board,until,ref,point,nets:part?.nets,related,status,
       bom:bom.find(b=>b.Designator?.split(/[,，\s]+/).includes(ref)),
-      events:history(sid),previous:previous?{sid:previous.id,events:history(previous.id)}:null}
+      events:history(sid),measurements,previous:previous?{sid:previous.id,events:history(previous.id)}:null}
   }
   function ingest(bundle,rows){
     if(!rows.length||rows.some(r=>r.session_id!==rows[0].session_id||r.board_id!=='hackflows-v0.6'||r.source!=='mock'))throw Error('仅允许同会话参考板回放')

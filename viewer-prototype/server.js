@@ -100,6 +100,61 @@ app.post('/api/cam-io/gpio/A6', (req, res) => {
   return proxyCamIo(req, res, 'POST', '/api/v1/gpio/A6', { level });
 });
 
+function camIoResourceName(value) {
+  const name = String(value || '');
+  return /^[A-Za-z0-9_.-]+$/.test(name) ? name : null;
+}
+
+app.get('/api/cam-io/uart/:port/read', (req, res) => {
+  const port = camIoResourceName(req.params.port);
+  if (!port) return res.status(400).json({ error: 'invalid UART profile name' });
+  const maxBytes = req.query.max_bytes === undefined ? undefined : Number(req.query.max_bytes);
+  const timeoutMs = req.query.timeout_ms === undefined ? undefined : Number(req.query.timeout_ms);
+  if ((maxBytes !== undefined && (!Number.isInteger(maxBytes) || maxBytes < 1 || maxBytes > 4096)) ||
+      (timeoutMs !== undefined && (!Number.isInteger(timeoutMs) || timeoutMs < 0 || timeoutMs > 1000))) {
+    return res.status(400).json({ error: 'invalid UART read limits' });
+  }
+  const query = new URLSearchParams();
+  if (maxBytes !== undefined) query.set('max_bytes', String(maxBytes));
+  if (timeoutMs !== undefined) query.set('timeout_ms', String(timeoutMs));
+  const suffix = query.toString() ? `?${query}` : '';
+  return proxyCamIo(req, res, 'GET', `/api/v1/uart/${encodeURIComponent(port)}/read${suffix}`);
+});
+
+app.post('/api/cam-io/uart/:port/write', (req, res) => {
+  const port = camIoResourceName(req.params.port);
+  if (!port) return res.status(400).json({ error: 'invalid UART profile name' });
+  const body = req.body;
+  const validPayload = body && typeof body === 'object' &&
+    ((typeof body.hex === 'string' && body.hex.length <= 8192) ||
+      (typeof body.base64 === 'string' && body.base64.length <= 8192));
+  if (!validPayload) return res.status(400).json({ error: 'provide hex or base64 payload' });
+  return proxyCamIo(req, res, 'POST', `/api/v1/uart/${encodeURIComponent(port)}/write`, body);
+});
+
+app.post('/api/cam-io/spi/:device/transfer', (req, res) => {
+  const device = camIoResourceName(req.params.device);
+  if (!device) return res.status(400).json({ error: 'invalid SPI profile name' });
+  const body = req.body;
+  const validPayload = body && typeof body === 'object' &&
+    ((typeof body.hex === 'string' && body.hex.length <= 8192) ||
+      (typeof body.base64 === 'string' && body.base64.length <= 8192));
+  if (!validPayload) return res.status(400).json({ error: 'provide hex or base64 payload' });
+  if (body.mode !== undefined && (!Number.isInteger(body.mode) || body.mode < 0 || body.mode > 3)) {
+    return res.status(400).json({ error: 'SPI mode must be 0, 1, 2, or 3' });
+  }
+  if (body.speed_hz !== undefined && (!Number.isInteger(body.speed_hz) || body.speed_hz < 1 || body.speed_hz > 100000000)) {
+    return res.status(400).json({ error: 'invalid SPI speed_hz' });
+  }
+  return proxyCamIo(req, res, 'POST', `/api/v1/spi/${encodeURIComponent(device)}/transfer`, body);
+});
+
+app.post('/api/cam-io/pwm/:pin', (req, res) => {
+  const pin = camIoResourceName(req.params.pin);
+  if (!pin) return res.status(400).json({ error: 'invalid PWM profile name' });
+  return proxyCamIo(req, res, 'POST', `/api/v1/pwm/${encodeURIComponent(pin)}`, req.body);
+});
+
 function decodeCsvText(buf) {
   if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) {
     return buf.slice(2).toString('utf16le');

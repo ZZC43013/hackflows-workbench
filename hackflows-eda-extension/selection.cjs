@@ -91,7 +91,12 @@ module.exports=function install(dir){
  patch('function select3dComponent(',[selectGroup,selectCircuit,pickCopper,circuitRefs,boxSelect].join('\n')+'\nfunction select3dComponent(');
  patch("selectedPad = null, source = 'inspector'","selectedPad = null, group = null, source = 'inspector'");
  patch('const drawSelection = makeSelectionPass(renderer);','boxSelect(renderer.domElement,camera); const drawSelection = makeSelectionPass(renderer);');
- patch('if (state.selected3dComp) drawSelection({scene,camera,grid,...state});',`
+ const nativeGroups=app.includes('components:[state.selected3dComp]');
+ if(nativeGroups){
+   patch('if (state.selected3dComp) drawSelection({scene,camera,grid,probeLayer:state.probeOverlay?.layer,...state,components:[state.selected3dComp]});',`
+    const group=state.selected3dComp?(state.selectedGroup?.length?state.selectedGroup:[state.selected3dComp]):state.activeNet3d?state.netGroup:null;
+    if(group?.length)drawSelection({scene,camera,grid,probeLayer:state.probeOverlay?.layer,...state,components:group});`);
+ }else patch('if (state.selected3dComp) drawSelection({scene,camera,grid,...state});',`
     const group=state.activeNet3d && !state.selected3dComp ? state.netGroup : null;
     if(group?.length)drawSelection({scene,camera,grid,...state,selectedGroup:group,selected3dComp:group[0]});
     else if(state.selected3dComp)drawSelection({scene,camera,grid,...state});`);
@@ -129,6 +134,9 @@ module.exports=function install(dir){
   getSelection:()=> (state.selectedGroup||[]).map(c=>c.designator),
   getNets:()=>[...new Set([...state.netEndpoints.keys(),...(state.netsData?.tracks||[]).map(t=>t.net),...(state.netsData?.vias||[]).map(v=>v.net)])].filter(Boolean).sort(),`);
  patch("emitSelectionEvent('inspector');\n}".replaceAll('\n',app.includes('\r\n')?'\r\n':'\n'),"emitSelectionEvent('net-toggle');\n}");
+ if(nativeGroups){
+   shader('const MAX_HIGHLIGHTS = 8;','const MAX_HIGHLIGHTS = 64;');
+ }else{
  shader('const bounds = new THREE.Vector4();','const boxes=Array.from({length:64},()=>new THREE.Vector4()), faces=new Float32Array(64), count={value:0};');
  shader('limits: { value: bounds },','boxes:{value:boxes}, faces:{value:faces}, count,');
  shader('uniform vec4 limits;', 'uniform vec4 boxes[64]; uniform float faces[64]; uniform int count;');
@@ -144,5 +152,6 @@ module.exports=function install(dir){
  shader('const key = [comp.designator,','const list=selectedGroup?.length?selectedGroup:[comp]; const key = [JSON.stringify(list.map(c=>c.designator)),');
  shader('bounds.set(box.minX,box.minY,box.maxX,box.maxY);',`count.value=list.length;
       list.forEach((c,i)=>{const b=c.physicalBox;boxes[i].set(b.minX,b.minY,b.maxX,b.maxY);faces[i]=c.side==='B'?-1:1});`);
+ }
  fs.writeFileSync(file,app);fs.writeFileSync(pass,mask);
 };

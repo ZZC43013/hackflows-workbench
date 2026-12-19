@@ -17,7 +17,6 @@ function patch(file,from,to){
 }
 const q=JSON.stringify;
 patch('server.js','app.use(express.json());',`
-${process.env.HF_DEBUG==='1'?"app.use('/api/debug/frame',express.json({limit:'2mb'}));app.use('/api/debug',express.json());require("+q(path.join(__dirname,'debug-host.cjs'))+").install(app,EXPORTS_ROOT);":""}
 app.use(express.json());
 app.use((req,res,next)=>{res.set('Cache-Control','no-store');next()});
 require(${q(path.join(__dirname,'auto.cjs'))})(app,EXPORTS_ROOT,${q({session,always:!!session})});

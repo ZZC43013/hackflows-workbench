@@ -1,0 +1,56 @@
+{
+  "clipBytes": 83874,
+  "result": {
+    "label": "video-json",
+    "status": 200,
+    "elapsed": 2.486696243286133,
+    "data": {
+      "id": "chatcmpl-req_190a4ec0610e43548e7324e744af0b22",
+      "object": "chat.completion",
+      "created": 1797650245,
+      "model": "MiniCPM-V-4.7-1B",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "监控画面展示一块绿色电路板（frame 1-23），主要设备包括：两个集成电路（U1/U2）、电池组、电容、开关旋钮、以及右侧的排针模块。异常存在于中心旋钮处，红色/黑色导线连接导致通电迹象，但无动态变化。该设置在整个序列中持续稳定，未发生漂移或故障。结论：电路板静态稳定，异常为固定导线布局，无运行时波动。",
+            "refusal": null,
+            "annotations": null,
+            "audio": null,
+            "function_call": null,
+            "reasoning": null
+          },
+          "logprobs": null,
+          "finish_reason": "stop",
+          "stop_reason": null,
+          "token_ids": null,
+          "routed_experts": null
+        }
+      ],
+      "service_tier": null,
+      "system_fingerprint": "vllm-0.25.1-90b7c374",
+      "usage": {
+        "prompt_tokens": 5273,
+        "total_tokens": 5366,
+        "completion_tokens": 93,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 5184,
+          "multimodal_tokens": {
+            "video": 5228
+          }
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "prompt_logprobs": null,
+      "prompt_token_ids": null,
+      "prompt_text": null,
+      "kv_transfer_params": null,
+      "ec_transfer_params": null,
+      "metrics": null
+    }
+  }
+}

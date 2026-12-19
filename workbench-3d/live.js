@@ -10,8 +10,8 @@ const $=id=>document.getElementById(id);
 const slot=$('model-slot');
 const row=document.createElement('div');
 row.className='live-bar';
-row.innerHTML=`<strong>嘉立创 0.9</strong><span id="liveStatus" role="status">正在识别工程…</span>
-<button id="syncNow">重新同步</button><button id="fit">整板</button><button id="zoom">放大选中</button>
+row.innerHTML=`<strong>嘉立创 1.0.3</strong><span id="liveStatus" role="status">正在识别工程…</span>
+<button id="syncNow">重新同步</button><button id="fit">整板</button><button id="zoom">放大选中</button><button id="aiAnalyze" disabled title="调用 DeepSeek Harness 分析当前选中器件与相邻网络">AI 分析</button>
 <label title="双表笔位置仅作指引"><input id="probeGuide" type="checkbox" disabled> 3D 表笔</label>
 <label><input id="follow" type="checkbox" checked> 点选跟随</label>
 <button data-target="current">定位当前页</button><button data-target="pcb">去 PCB</button><button data-target="schematic">去原理图</button>
@@ -145,7 +145,7 @@ if(cam){
   toggle(innerHeight<900);
 }
 const main=document.querySelector('main');
-let mount, frame, binding, version, busy=false, pending=false, stopped=false, execute, scope;
+let mount, frame, binding, version, busy=false, pending=false, analyzing=false, stopped=false, execute, scope;
 const api=()=>frame?.contentWindow?.__hackflowsViewer;
 const status=t=>{$('liveStatus').textContent=t;slot.dataset.notice=t};
 function update(){
@@ -153,6 +153,7 @@ function update(){
   const selected=s?.sync?.selectedDesignator;
   $('fit').disabled=!s?.viewer?.modelLoaded;
   $('zoom').disabled=!selected;
+  $('aiAnalyze').disabled=!selected||analyzing||!version;
   for(const b of row.querySelectorAll('[data-target]')) b.disabled=!selected||!s?.eda?.canLocate||pending||!execute;
   if(s?.eda?.statusLabel && execute) $('liveStatus').textContent=scope+' · '+s.eda.statusLabel;
 }
@@ -202,7 +203,7 @@ async function start(bundle){
   guide.checked=!guide.disabled;
   const picker=document.createElement('div');
   picker.style='position:absolute;bottom:12px;left:12px;z-index:5;padding:8px 10px;border-radius:8px;background:#101d2bf5;border:1px solid #425469;color:#fff;font-size:12px';
-  picker.innerHTML='<label style="color:#ff8888">红笔 <select id="redTip"></select></label>　<label>黑笔 <select id="blackTip"></select></label>　<span style="color:#adbed0">3D 指引 · 非实测</span>';
+  picker.innerHTML='<label style="color:#ff8888">红笔 <select id="redTip"></select></label>　<label>黑笔 <select id="blackTip"></select></label>';
   slot.append(picker);
   const red=$('redTip'),black=$('blackTip');
   for(const select of [red,black]){
@@ -267,9 +268,47 @@ async function poll(refresh=false){
 $('syncNow').onclick=()=>stopped?location.reload():poll(true);
 $('fit').onclick=()=>api()?.setCameraPreset('reference');
 $('zoom').onclick=()=>api()?.focusSelected();
+$('aiAnalyze').onclick=async()=>{
+  const ctx=api()?.getState()?.edaContext;
+  const ref=api()?.getState()?.selectedDesignator;
+  if(!ctx||!ref||analyzing)return;
+  const owner=mount;
+  analyzing=true;update();
+  window.__hackflowsHud.show({badge:'AI 分析中',step:ref,title:`正在分析 ${ref} 与相邻网络…`,detail:'基于当前工程网表（只读，不修改图纸）',tone:'active'});
+  try{
+    const res=await fetch('/api/debug/analyze',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Hackflows':'1'},
+      body:JSON.stringify({project:ctx.project,pcb:ctx.pcb,version:ctx.version,ref})
+    });
+    const data=await res.json();
+    if(owner!==mount)return;
+    if(!res.ok)throw Error(data.error||`HTTP ${res.status}`);
+    const suspects=Array.isArray(data.suspects)?data.suspects:[];
+    window.__hackflowsHud.show({
+      badge:'AI 分析完成',
+      step:ref,
+      title:suspects.length?`${ref} · 发现 ${suspects.length} 个疑点建议`:`${ref} · 暂无明显疑点`,
+      detail:data.summary||'',
+      tone:suspects.length?'warn':'done'
+    });
+    window.__hackflowsHud.showHypotheses(
+      suspects.map(s=>({id:s.ref,title:s.reason,cause:s.reason,why:'来自 DeepSeek Harness 网表分析（建议项，非实测结论）'})),
+      h=>{api()?.selectComponent?.(h.id,{focus:false});}
+    );
+  }catch(err){
+    if(owner===mount)window.__hackflowsHud.show({badge:'分析失败',step:ref,title:err.message||'AI 分析失败',tone:'error',autoHideMs:6000});
+  }finally{
+    analyzing=false;update();
+  }
+};
 $('follow').onchange=()=>binding?.cancel();
 for(const b of row.querySelectorAll('[data-target]')) b.onclick=()=>locate(api()?.getState().selectedDesignator,{target:b.dataset.target,view:({current:'keep',pcb:'auto',schematic:'detail'})[b.dataset.target]});
 main.inert=true;update();poll();
 mountVoice({viewer:()=>main.inert?null:api(),locate,show:(...args)=>viewTools(...args)});
+const sendHeartbeat=()=>{fetch('/api/lifecycle/heartbeat',{method:'POST',headers:{'X-Hackflows':'1'},keepalive:true}).catch(()=>{});};
+sendHeartbeat();
+const heartbeatTimer=setInterval(sendHeartbeat,2000);
+window.addEventListener('pagehide',()=>{clearInterval(heartbeatTimer);navigator.sendBeacon?.('/api/lifecycle/bye','');},{once:true});
 const timer=setInterval(poll,1100);
 window.addEventListener('pagehide',()=>{stopped=true;clearInterval(timer);dispose()},{once:true});
