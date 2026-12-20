@@ -951,7 +951,8 @@ async function load3dFromBundle(bundle) {
 function resetAll3d() {
   state.dimCircuit = false;
   state.modelCallout = null;
-  if (state.xray3d) setXray3d(false);
+  setXray3d(false);
+  applyXray3d();
   setHighlighted3dComponents([]);
   clear3dSelection({ source: 'reset' });
   if (state.three) setCameraPreset(state.referenceMeshes ? 'reference' : 'iso');

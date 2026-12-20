@@ -40,7 +40,7 @@ function install(app,root,{session,always=false,workbench=false,prepareBoard}={}
    }catch{return false}
  }
  fs.writeFileSync(path.join(base,'probe.js'),navigation+`
- if(__CLI__.args?.hfNav?.fallback)try{await edaEsbuildExportName.syncOnce()}catch{}
+ if(__CLI__.args?.hfNav?.fallback)try{await Promise.race([edaEsbuildExportName.syncOnce(),new Promise(r=>setTimeout(r,2000))])}catch{}
  `+probe);
  fs.writeFileSync(path.join(base,'fast.js'),navigation+`
  const end=Date.now()+150000;
@@ -73,6 +73,14 @@ function install(app,root,{session,always=false,workbench=false,prepareBoard}={}
    current=id;cache.delete(id);
  }
  let loadingDir; let status={message:'等待选择 PCB'}, key='', last=0, busy=false, retry=false;
+ function cachedManifest(){
+   try{
+     const file=path.join(root,'active','manifest.json');
+     if(!fs.existsSync(file))return null;
+     const m=JSON.parse(fs.readFileSync(file,'utf8'));
+     return m?.exportedAt&&m?.project?.uuid&&m?.pcbs?.[0]?.uuid?m:null;
+   }catch{return null}
+ }
  const invoke=(sid,name,args={})=>cli('invoke','--session',sid,'--code-file',path.join(base,name+'.js'),'--args',JSON.stringify(args),'--timeout',name==='probe'?'10000':'240000');
  async function check(){
   if(busy || !watching())return;
@@ -83,7 +91,11 @@ function install(app,root,{session,always=false,workbench=false,prepareBoard}={}
    let sid=session;
    if(!sid){
     const sessions=(await cli('session','list')).filter(s=>s.status==='alive' && !s.headless && s.origin==='user');
-    if(sessions.length!==1){key='';status={message:sessions.length?'请只保留一个嘉立创工程窗口':'等待打开嘉立创工程'};return}
+    if(sessions.length!==1){
+      const cached=cachedManifest();
+      if(cached){key='';status={message:(sessions.length?'请只保留一个嘉立创工程窗口':'等待打开嘉立创工程')+' · 已加载本地缓存快照',version:cached.exportedAt,errors:cached.errors};return}
+      key='';status={message:sessions.length?'请只保留一个嘉立创工程窗口':'等待打开嘉立创工程'};return
+    }
     sid=sessions[0].sessionId;
    }
    const fallback=!!status.version && Date.now()-(app.locals.lastEdaSync||0)>1800 && await acquire(sid);
@@ -138,7 +150,21 @@ function install(app,root,{session,always=false,workbench=false,prepareBoard}={}
    publish(stage,id);
    status={message:p.name+' · '+n.componentCount+' 个器件',version:m.exportedAt,errors:m.errors};
    follow(sid);console.log('READY',status);
-  }catch(e){key='';status={message:'同步失败，请重试',error:(e.stderr||e.stdout||e.message).slice(-220)};console.error(status)}
+  }catch(e){
+    const errText=(e.stderr||e.stdout||e.message).slice(-220);
+    const cached=status.version?null:cachedManifest();
+    if(status.version){
+      // Keep the active 3D board alive during transient LCEDA renderer timeouts.
+      status={...status,message:status.message.replace(/ · 重连中$/,'')+' · 重连中',error:errText};
+    }else if(cached){
+      key='';
+      status={message:(cached.project.name||'当前工程')+' / '+(cached.pcbs[0].name||'')+' · 已加载本地缓存快照（等待嘉立创响应）',version:cached.exportedAt,errors:cached.errors,error:errText};
+    }else{
+      key='';
+      status={message:'同步失败，请重试',error:errText};
+    }
+    console.error(status);
+  }
   finally{busy=false}
  }
  app.post('/api/auto',(req,res)=>{
